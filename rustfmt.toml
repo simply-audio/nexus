@@ -1,2 +1,6 @@
-max_width = 120
+# The width most of the code is written at, and rustfmt's own default. "Max" lets
+# calls, struct literals, chains and short if/else fill the line rather than
+# breaking at rustfmt's smaller per-construct widths, as the code does.
+edition = "2024"
+max_width = 100
 use_small_heuristics = "Max"
