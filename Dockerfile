@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------------------
 # 1. Builder Stage: Compile binaries and tests
 # ------------------------------------------------------------------------------
-FROM rust:1.90-bookworm AS builder
+FROM rust:1.95-bookworm AS builder
 
 WORKDIR /app
 

@@ -101,7 +101,7 @@ The server binds to `127.0.0.1:9997` and `[::1]:9997`, serving the MCP endpoint 
 
 ## Interactive GUI Mode (with REST Debug UI)
 
-Requires a recent stable Rust toolchain (edition 2024, `rustc` ≥ 1.90).
+Requires a recent stable Rust toolchain (edition 2024, `rustc` ≥ 1.95, pinned by `rust-toolchain.toml`).
 macOS only for now.
 
 ```sh
