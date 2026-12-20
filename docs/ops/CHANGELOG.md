@@ -4,6 +4,7 @@
 
 | Dates | Tag | |
 |---|---|---|
+| 2026-12-21 | — | [Unreleased](#unreleased) — builds on Rust 1.95, pinned by `rust-toolchain.toml` |
 | 2026-11-12 | `v0.8.2` | **[v0.8.2](#v082--simply-fugue-from-music-rs-120)** — `simply-fugue` from music-rs `v1.2.0`; the repo lives at github.com/simply-audio |
 | 2026-11-05 | `v0.8.1` | **[v0.8.1](#v081--a-replica-a-host-can-load-again)** — `Replica` is `Clone`: a host keeps a copy and loads it again after a failed load |
 | 2026-11-04 | `v0.8.0` | **[v0.8.0](#v080--a-plugin-made-again-on-another-thread)** — `PluginInstance::replica` / `Replica::load`: a plugin re-created on another owning thread from its state, so it can run off the main thread except while its editor is open; `nexus_host::binary` says when that is safe for a JUCE plugin |
@@ -14,6 +15,14 @@
 | 2026-09-01 | `v0.3.0` | [Milestone 0.3: Plugin Wrapper & Automation](#v030--in-daw-wrapper-parameter-automation--cross-platform-linux) — `nexus-wrap` CLAP plugin, realtime parameter ring, Linux/Docker support, AI patch reconstruction design |
 | 2026-08-26 → 09-01 | `v0.2.0` | [Milestone 0.2: State Tools & AI Sampler](#v020--state-tools--ai-sampler) — MCP server, driver-free offline rendering, Fugue sequencing, codecs |
 | 2026-06-01 → 08-26 | `v0.1.0` | [Milestone 0.1: Load & Hear](#v010--load--hear) — CLAP/VST3 hosting engine + standalone egui app |
+
+---
+
+## Unreleased
+
+#### Builds on Rust 1.95 · 2026-12-21 07:05 · yyyuqrnk
+
+nexus now builds with Rust 1.95, pinned by `rust-toolchain.toml` (the Docker builder too), the same compiler as the other simply.audio repos. Nothing else changes for you. The pin means every machine runs the same compiler and clippy, so a lint can't pass on one machine and fail on another.
 
 ---
 
