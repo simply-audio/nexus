@@ -213,7 +213,8 @@ fn try_json(data: &[u8]) -> Option<Value> {
 fn try_xml(data: &[u8]) -> Option<Value> {
     let text = std::str::from_utf8(data).ok()?;
     let trimmed = text.trim_start();
-    if !trimmed.starts_with("<?xml") && !(trimmed.starts_with('<') && looks_tagish(trimmed)) {
+    let looks_xml = trimmed.starts_with("<?xml") || (trimmed.starts_with('<') && looks_tagish(trimmed));
+    if !looks_xml {
         return None;
     }
     let mut tags: Vec<(String, usize)> = Vec::new();
@@ -299,12 +300,11 @@ fn scan_for_embedded(data: &[u8]) -> Vec<Value> {
         }
     }
     // Embedded XML.
-    if let Some(pos) = find(data, b"<?xml") {
-        if pos > 0 {
-            if let Some(region) = try_xml(&data[pos..]) {
-                found.push(json!({ "offset": pos, "kind": "xml", "content": region }));
-            }
-        }
+    if let Some(pos) = find(data, b"<?xml")
+        && pos > 0
+        && let Some(region) = try_xml(&data[pos..])
+    {
+        found.push(json!({ "offset": pos, "kind": "xml", "content": region }));
     }
     // Embedded JSON: try the first few '{' positions that are followed by '"'.
     let mut attempts = 0;

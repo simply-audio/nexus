@@ -196,8 +196,8 @@ pub fn value_to_text(controller: &ComPtr<IEditController>, id: u32, value: f64) 
 }
 
 /// Decode a null-terminated UTF-16 (`TChar`) buffer into a `String`.
-fn string_from_utf16(buf: &[TChar]) -> String {
-    let units: Vec<u16> = buf.iter().take_while(|&&c| c != 0).map(|&c| c as u16).collect();
+pub(super) fn string_from_utf16(buf: &[TChar]) -> String {
+    let units: Vec<u16> = buf.iter().take_while(|&&c| c != 0).copied().collect();
     String::from_utf16_lossy(&units)
 }
 

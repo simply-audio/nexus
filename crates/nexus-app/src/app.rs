@@ -360,10 +360,10 @@ impl NexusApp {
                     matches.sort_by_key(|p| p.display_name().to_lowercase());
 
                     // Enter loads the top match.
-                    if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        if let Some(p) = matches.first() {
-                            chosen = Some((*p).clone());
-                        }
+                    if ui.input(|i| i.key_pressed(egui::Key::Enter))
+                        && let Some(p) = matches.first()
+                    {
+                        chosen = Some((*p).clone());
                     }
 
                     egui::ScrollArea::vertical().show(ui, |ui| {

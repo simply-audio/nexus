@@ -29,6 +29,7 @@ use crate::vst3::handler::{HandlerQueue, Vst3ComponentHandler};
 use crate::vst3::host_app::Vst3HostApp;
 use crate::vst3::module::{Vst3Factory, Vst3Module};
 use crate::vst3::param_changes::PendingParams;
+use crate::vst3::params::string_from_utf16;
 use crate::vst3::process::{MidiControllerMap, Vst3AudioProcessor};
 
 /// Changes the parameter ring holds between two blocks.
@@ -459,11 +460,11 @@ impl PluginInstance for Vst3PluginInstance {
         let mut prog_param_id = None;
         for i in 0..count {
             let mut info: vst3_sdk::Steinberg::Vst::ParameterInfo = unsafe { std::mem::zeroed() };
-            if unsafe { controller.getParameterInfo(i, &mut info) } == kResultOk {
-                if info.flags & vst3_sdk::Steinberg::Vst::ParameterInfo_::ParameterFlags_::kIsProgramChange != 0 {
-                    prog_param_id = Some(info.id);
-                    break;
-                }
+            if unsafe { controller.getParameterInfo(i, &mut info) } == kResultOk
+                && info.flags & vst3_sdk::Steinberg::Vst::ParameterInfo_::ParameterFlags_::kIsProgramChange != 0
+            {
+                prog_param_id = Some(info.id);
+                break;
             }
         }
 
@@ -669,15 +670,6 @@ fn parse_cid(hex: &str) -> Option<TUID> {
         *byte = u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok()? as i8;
     }
     Some(cid)
-}
-
-fn string_from_utf16(buf: &[vst3_sdk::Steinberg::Vst::TChar]) -> String {
-    let units: Vec<u16> = buf
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u16)
-        .collect();
-    String::from_utf16_lossy(&units)
 }
 
 /// Query the plugin for its MIDI controller mapping (`IMidiMapping`).

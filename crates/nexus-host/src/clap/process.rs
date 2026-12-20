@@ -185,7 +185,7 @@ impl AudioProcessor for ClapAudioProcessor {
         // Drain realtime parameter change ring from host
         while let Ok(change) = param_consumer.pop() {
             let pckn = Pckn::new(Match::All, Match::All, Match::All, Match::All);
-            let offset = (change.offset_frames as u32).min(frames.saturating_sub(1) as u32);
+            let offset = change.offset_frames.min(frames.saturating_sub(1) as u32);
             events.push(&ParamValueEvent::new(
                 offset,
                 ClapId::from(change.id),
@@ -325,8 +325,6 @@ impl AudioProcessor for ClapAudioProcessor {
                 transport.as_ref(),
             );
         }
-        drop(outs);
-        drop(ins);
 
         // --- copy the main output port back into the façade's output ---
         if let (Some(port_buf), Some(&channels)) =

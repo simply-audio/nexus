@@ -286,11 +286,11 @@ impl MainThreadHost for NexusApp {
         if let Some(engine) = self.engine.as_mut() {
             // Send first frame note-on events immediately for live preview
             for timed in &compiled.events {
-                if timed.beat_offset < 0.05 {
-                    if let nexus_host::fugue::FugueEvent::TimedNote { note, velocity, .. }
-                    | nexus_host::fugue::FugueEvent::NoteOn { note, velocity, .. } = timed.event {
-                        engine.send_midi([0x90, note, velocity]);
-                    }
+                if timed.beat_offset < 0.05
+                    && let nexus_host::fugue::FugueEvent::TimedNote { note, velocity, .. }
+                    | nexus_host::fugue::FugueEvent::NoteOn { note, velocity, .. } = timed.event
+                {
+                    engine.send_midi([0x90, note, velocity]);
                 }
             }
         }

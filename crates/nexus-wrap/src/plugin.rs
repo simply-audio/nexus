@@ -157,27 +157,27 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
         self.output_buf.clear();
 
         // 1. Copy incoming audio to input buffer
-        if let Some(mut pair) = audio.port_pair(0) {
-            if let Ok(SampleType::F32(paired)) = pair.channels() {
-                for (ch_idx, channel_pair) in paired.into_iter().enumerate() {
-                    if ch_idx >= 2 {
-                        break;
-                    }
-                    match channel_pair {
-                        ChannelPair::InputOnly(in_slice) | ChannelPair::InputOutput(in_slice, _) => {
-                            if let Some(dst) = self.input_buf.channel_mut(ch_idx) {
-                                let n = in_slice.len().min(frames);
-                                dst[..n].copy_from_slice(&in_slice[..n]);
-                            }
+        if let Some(mut pair) = audio.port_pair(0)
+            && let Ok(SampleType::F32(paired)) = pair.channels()
+        {
+            for (ch_idx, channel_pair) in paired.into_iter().enumerate() {
+                if ch_idx >= 2 {
+                    break;
+                }
+                match channel_pair {
+                    ChannelPair::InputOnly(in_slice) | ChannelPair::InputOutput(in_slice, _) => {
+                        if let Some(dst) = self.input_buf.channel_mut(ch_idx) {
+                            let n = in_slice.len().min(frames);
+                            dst[..n].copy_from_slice(&in_slice[..n]);
                         }
-                        ChannelPair::InPlace(slice) => {
-                            if let Some(dst) = self.input_buf.channel_mut(ch_idx) {
-                                let n = slice.len().min(frames);
-                                dst[..n].copy_from_slice(&slice[..n]);
-                            }
-                        }
-                        _ => {}
                     }
+                    ChannelPair::InPlace(slice) => {
+                        if let Some(dst) = self.input_buf.channel_mut(ch_idx) {
+                            let n = slice.len().min(frames);
+                            dst[..n].copy_from_slice(&slice[..n]);
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
@@ -316,23 +316,23 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
         }
 
         // 4. Copy rendered audio back to DAW output buffers
-        if let Some(mut pair) = audio.port_pair(0) {
-            if let Ok(SampleType::F32(paired)) = pair.channels() {
-                for (ch_idx, channel_pair) in paired.into_iter().enumerate() {
-                    if ch_idx >= 2 {
-                        break;
-                    }
-                    if let Some(src) = self.output_buf.channel(ch_idx) {
-                        let n = src.len().min(frames);
-                        match channel_pair {
-                            ChannelPair::OutputOnly(out_slice) | ChannelPair::InputOutput(_, out_slice) => {
-                                out_slice[..n].copy_from_slice(&src[..n]);
-                            }
-                            ChannelPair::InPlace(slice) => {
-                                slice[..n].copy_from_slice(&src[..n]);
-                            }
-                            _ => {}
+        if let Some(mut pair) = audio.port_pair(0)
+            && let Ok(SampleType::F32(paired)) = pair.channels()
+        {
+            for (ch_idx, channel_pair) in paired.into_iter().enumerate() {
+                if ch_idx >= 2 {
+                    break;
+                }
+                if let Some(src) = self.output_buf.channel(ch_idx) {
+                    let n = src.len().min(frames);
+                    match channel_pair {
+                        ChannelPair::OutputOnly(out_slice) | ChannelPair::InputOutput(_, out_slice) => {
+                            out_slice[..n].copy_from_slice(&src[..n]);
                         }
+                        ChannelPair::InPlace(slice) => {
+                            slice[..n].copy_from_slice(&src[..n]);
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -416,11 +416,11 @@ impl PluginMainThreadParams for NexusWrapMainThread<'_> {
             }
 
             let mut name_bytes = [0u8; 256];
-            let n = param.name.as_bytes().len().min(255);
+            let n = param.name.len().min(255);
             name_bytes[..n].copy_from_slice(&param.name.as_bytes()[..n]);
 
             let mut module_bytes = [0u8; 1024];
-            let m = param.module.as_bytes().len().min(1023);
+            let m = param.module.len().min(1023);
             module_bytes[..m].copy_from_slice(&param.module.as_bytes()[..m]);
 
             info.set(&clack_extensions::params::ParamInfo {

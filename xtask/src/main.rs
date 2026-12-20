@@ -219,10 +219,10 @@ fn discover_plugins(project_root: &Path, only: Option<&str>) -> anyhow::Result<V
 
     let mut plugins = Vec::new();
     for pkg in meta.packages {
-        if let Some(name) = only {
-            if pkg.name != name {
-                continue;
-            }
+        if let Some(name) = only
+            && pkg.name != name
+        {
+            continue;
         }
 
         let Some(bundle) = pkg.metadata.as_ref().and_then(|m| m.get("bundle")) else {

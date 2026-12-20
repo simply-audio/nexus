@@ -201,19 +201,19 @@ fn sample_lane(
         }
     }
 
-    if let Some(first) = keyframes.first() {
-        if current_frame >= first.sample_offset {
-            for offset in (0..block_frames).step_by(step) {
-                let offset = offset as u32;
-                // A keyframe already speaks for its own instant. Evaluating the
-                // curve there would answer with the *previous* value under a
-                // stepped (`None`) lane, so the keyframe wins.
-                if out.iter().any(|(o, _)| *o == offset) {
-                    continue;
-                }
-                if let Some(value) = evaluate_curve(keyframes, current_frame + offset as usize) {
-                    out.push((offset, value));
-                }
+    if let Some(first) = keyframes.first()
+        && current_frame >= first.sample_offset
+    {
+        for offset in (0..block_frames).step_by(step) {
+            let offset = offset as u32;
+            // A keyframe already speaks for its own instant. Evaluating the
+            // curve there would answer with the *previous* value under a
+            // stepped (`None`) lane, so the keyframe wins.
+            if out.iter().any(|(o, _)| *o == offset) {
+                continue;
+            }
+            if let Some(value) = evaluate_curve(keyframes, current_frame + offset as usize) {
+                out.push((offset, value));
             }
         }
     }
@@ -523,7 +523,7 @@ pub fn render_offline(
     let mut output_audio = AudioBuffer::new(channel_count, block_size);
     let mut input_events = EventBuffer::with_capacity(64);
 
-    let mut rendered_channels = vec![Vec::with_capacity(total_frames); channel_count];
+    let mut rendered_channels = (0..channel_count).map(|_| Vec::with_capacity(total_frames)).collect::<Vec<_>>();
 
     let mut current_frame = 0;
     let mut event_idx = 0;
@@ -677,9 +677,9 @@ pub fn render_offline(
 
         processor.process(&mut block);
 
-        for ch in 0..channel_count {
+        for (ch, rendered) in rendered_channels.iter_mut().enumerate() {
             if let Some(samples) = output_audio.channel(ch) {
-                rendered_channels[ch].extend_from_slice(samples);
+                rendered.extend_from_slice(samples);
             }
         }
 
@@ -763,8 +763,8 @@ pub fn encode_wav_f32(channels: &[Vec<f32>], sample_rate: u32) -> Result<Vec<u8>
             .map_err(|e| HostError::Load(format!("failed to initialize WAV writer: {e}")))?;
 
         for f in 0..frame_count {
-            for ch in 0..channel_count as usize {
-                let sample = channels[ch].get(f).copied().unwrap_or(0.0);
+            for channel in channels {
+                let sample = channel.get(f).copied().unwrap_or(0.0);
                 writer
                     .write_sample(sample)
                     .map_err(|e| HostError::Load(format!("failed to write WAV sample: {e}")))?;
