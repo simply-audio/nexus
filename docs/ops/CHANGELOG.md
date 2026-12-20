@@ -4,7 +4,7 @@
 
 | Dates | Tag | |
 |---|---|---|
-| 2026-12-21 | — | [Unreleased](#unreleased) — builds on Rust 1.95, pinned by `rust-toolchain.toml` |
+| 2026-12-21 | — | [Unreleased](#unreleased) — builds on Rust 1.95, pinned by `rust-toolchain.toml`; one formatting style, checked by `cargo fmt` |
 | 2026-11-12 | `v0.8.2` | **[v0.8.2](#v082--simply-fugue-from-music-rs-120)** — `simply-fugue` from music-rs `v1.2.0`; the repo lives at github.com/simply-audio |
 | 2026-11-05 | `v0.8.1` | **[v0.8.1](#v081--a-replica-a-host-can-load-again)** — `Replica` is `Clone`: a host keeps a copy and loads it again after a failed load |
 | 2026-11-04 | `v0.8.0` | **[v0.8.0](#v080--a-plugin-made-again-on-another-thread)** — `PluginInstance::replica` / `Replica::load`: a plugin re-created on another owning thread from its state, so it can run off the main thread except while its editor is open; `nexus_host::binary` says when that is safe for a JUCE plugin |
@@ -19,6 +19,10 @@
 ---
 
 ## Unreleased
+
+#### The code has one formatting style, checked by `cargo fmt` · 2026-12-21 07:30 · mxnluktp
+
+Nothing changes for you. `rustfmt.toml` now describes how the code is written (100 columns, rustfmt's "Max" heuristics), the tree is formatted with it once, and `cargo fmt --all --check` passes, so formatting churn stops reaching reviews and diffs.
 
 #### Builds on Rust 1.95 · 2026-12-21 07:05 · yyyuqrnk
 
