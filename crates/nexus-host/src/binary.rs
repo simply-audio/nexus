@@ -101,9 +101,10 @@ mod tests {
         let path = Path::new("/nowhere/nexus-binary-test.clap");
         assert_eq!(live_instances(path), 0);
         let here = Lease::take(path);
-        let there = std::thread::spawn(|| Lease::take(Path::new("/nowhere/nexus-binary-test.clap")))
-            .join()
-            .unwrap();
+        let there =
+            std::thread::spawn(|| Lease::take(Path::new("/nowhere/nexus-binary-test.clap")))
+                .join()
+                .unwrap();
         assert_eq!(live_instances(path), 2);
         assert_eq!(first_thread(path), Some(std::thread::current().id()));
 

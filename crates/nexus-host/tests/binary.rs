@@ -24,7 +24,10 @@ fn a_host_can_tell_when_a_move_is_safe_for_a_juce_plugin() {
     // One instance, on the worker: the binary's first thread is the worker.
     let loaded = plugin.clone();
     worker.run(move |slot| *slot = Some(Host::new().load(&loaded).unwrap()));
-    assert_eq!(worker.on(|p| p.binary().map(|b| b.to_path_buf())), Some(binary.canonicalize().unwrap()));
+    assert_eq!(
+        worker.on(|p| p.binary().map(|b| b.to_path_buf())),
+        Some(binary.canonicalize().unwrap())
+    );
     assert_eq!(live_instances(&binary), 1);
     assert_eq!(first_thread(&binary), Some(thread_of(&worker)));
 
@@ -49,7 +52,8 @@ fn a_host_can_tell_when_a_move_is_safe_for_a_juce_plugin() {
     assert_eq!(first_thread(&binary), Some(thread_of(&main)));
 
     // In process: the binary is this executable.
-    let in_process = Host::new().load_clack::<nexus_test_plugin::Entry>(nexus_test_plugin::ID).unwrap();
+    let in_process =
+        Host::new().load_clack::<nexus_test_plugin::Entry>(nexus_test_plugin::ID).unwrap();
     let exe = std::env::current_exe().unwrap().canonicalize().unwrap();
     assert_eq!(in_process.binary(), Some(exe.as_path()));
     assert_eq!(live_instances(&exe), 1);

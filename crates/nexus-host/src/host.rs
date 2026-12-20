@@ -120,7 +120,10 @@ impl ParamChange {
     /// block: an error when the ring is full, or was taken by the caller
     /// (`take_param_producer`), who then owns the changes. Both formats'
     /// `set_param` use it while active.
-    pub(crate) fn queue(self, ring: Option<&mut rtrb::Producer<ParamChange>>) -> Result<(), HostError> {
+    pub(crate) fn queue(
+        self,
+        ring: Option<&mut rtrb::Producer<ParamChange>>,
+    ) -> Result<(), HostError> {
         let ring = ring.ok_or_else(|| {
             HostError::Load("the parameter ring was taken; push to it instead".into())
         })?;
@@ -422,10 +425,7 @@ impl Host {
 
     /// Load `plugin` into a runnable [`PluginInstance`], dispatching to the
     /// format-specific backend.
-    pub fn load(
-        &self,
-        plugin: &crate::PluginRef,
-    ) -> Result<Box<dyn PluginInstance>, HostError> {
+    pub fn load(&self, plugin: &crate::PluginRef) -> Result<Box<dyn PluginInstance>, HostError> {
         match plugin.format {
             PluginFormat::Clap => {
                 let instance = crate::clap::instance::ClapPluginInstance::load(

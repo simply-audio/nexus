@@ -16,8 +16,8 @@ pub use plugin::{NexusWrapAudioProcessor, NexusWrapMainThread, NexusWrapPlugin, 
 pub use server::start_servers;
 pub use state::WrapStateEnvelope;
 
-use clack_plugin::entry::SinglePluginEntry;
 use clack_plugin::clack_export_entry;
+use clack_plugin::entry::SinglePluginEntry;
 
 // Export the CLAP plugin entry point
 clack_export_entry!(SinglePluginEntry<NexusWrapPlugin>);

@@ -36,10 +36,7 @@ pub struct PluginRef {
 impl PluginRef {
     /// Best display name: the descriptor's name, falling back to its id.
     pub fn display_name(&self) -> &str {
-        self.descriptor
-            .name
-            .as_deref()
-            .unwrap_or(&self.descriptor.id)
+        self.descriptor.name.as_deref().unwrap_or(&self.descriptor.id)
     }
 }
 
@@ -305,8 +302,8 @@ mod tests {
 
     impl Temp {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir()
-                .join(format!("nexus-catalog-{name}-{}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("nexus-catalog-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Temp(dir)
@@ -368,12 +365,7 @@ mod tests {
     fn scan_real_catalog() {
         let catalog = PluginCatalog::scan();
         for plugin in catalog.plugins() {
-            println!(
-                "{:?}  {}  ({})",
-                plugin.format,
-                plugin.display_name(),
-                plugin.descriptor.id
-            );
+            println!("{:?}  {}  ({})", plugin.format, plugin.display_name(), plugin.descriptor.id);
         }
         println!("catalog has {} plugin(s)", catalog.len());
         assert!(!catalog.is_empty(), "no plugins discovered");

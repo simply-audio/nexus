@@ -91,7 +91,12 @@ impl IParamValueQueueTrait for HostParamQueue {
         self.points().len() as int32
     }
 
-    unsafe fn getPoint(&self, index: int32, sample_offset: *mut int32, value: *mut ParamValue) -> tresult {
+    unsafe fn getPoint(
+        &self,
+        index: int32,
+        sample_offset: *mut int32,
+        value: *mut ParamValue,
+    ) -> tresult {
         let Some(pt) = self.points().get(index as usize).copied() else {
             return kInvalidArgument;
         };
@@ -104,7 +109,12 @@ impl IParamValueQueueTrait for HostParamQueue {
         kResultOk
     }
 
-    unsafe fn addPoint(&self, sample_offset: int32, value: ParamValue, index: *mut int32) -> tresult {
+    unsafe fn addPoint(
+        &self,
+        sample_offset: int32,
+        value: ParamValue,
+        index: *mut int32,
+    ) -> tresult {
         if !self.insert(ParamPoint { sample_offset, value }) {
             return kResultFalse;
         }
@@ -251,7 +261,11 @@ impl IParameterChangesTrait for HostParameterChanges {
 
     /// Input changes are read-only to the plugin; output changes hand out a
     /// preallocated queue (null once every queue is taken).
-    unsafe fn addParameterData(&self, id: *const ParamID, index: *mut int32) -> *mut IParamValueQueue {
+    unsafe fn addParameterData(
+        &self,
+        id: *const ParamID,
+        index: *mut int32,
+    ) -> *mut IParamValueQueue {
         if !self.writable || id.is_null() {
             return std::ptr::null_mut();
         }
@@ -438,7 +452,11 @@ mod tests {
         }
         let (mut producer, consumer) = pending.ring(4);
         assert_eq!(consumer.slots(), 10);
-        assert!(producer.push(crate::host::ParamChange { id: 0, value: 0.0, offset_frames: 0 }).is_err());
+        assert!(
+            producer
+                .push(crate::host::ParamChange { id: 0, value: 0.0, offset_frames: 0 })
+                .is_err()
+        );
     }
 
     #[test]

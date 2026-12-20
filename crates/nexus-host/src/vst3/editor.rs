@@ -16,9 +16,9 @@ use crossbeam_channel::Sender;
 use raw_window_handle::RawWindowHandle;
 use vst3_sdk::Steinberg::Vst::{IEditController, IEditControllerTrait};
 use vst3_sdk::Steinberg::{
-    FIDString, IPlugFrame, IPlugFrameTrait, IPlugView, IPlugViewTrait, ViewRect,
-    kInvalidArgument, kPlatformTypeHWND, kPlatformTypeNSView, kPlatformTypeX11EmbedWindowID,
-    kResultOk, kResultTrue, tresult,
+    FIDString, IPlugFrame, IPlugFrameTrait, IPlugView, IPlugViewTrait, ViewRect, kInvalidArgument,
+    kPlatformTypeHWND, kPlatformTypeNSView, kPlatformTypeX11EmbedWindowID, kResultOk, kResultTrue,
+    tresult,
 };
 use vst3_sdk::{Class, ComPtr, ComRef, ComWrapper};
 
@@ -165,7 +165,8 @@ impl Vst3Editor {
         if unsafe { self.view.canResize() } != kResultTrue {
             return self.size();
         }
-        let mut rect = ViewRect { left: 0, top: 0, right: size.width as i32, bottom: size.height as i32 };
+        let mut rect =
+            ViewRect { left: 0, top: 0, right: size.width as i32, bottom: size.height as i32 };
         unsafe {
             self.view.checkSizeConstraint(&mut rect);
             self.view.onSize(&mut rect);
@@ -205,9 +206,7 @@ fn vst3_platform(handle: RawWindowHandle) -> Option<(*mut c_void, FIDString)> {
     match handle {
         RawWindowHandle::AppKit(h) => Some((h.ns_view.as_ptr(), kPlatformTypeNSView)),
         RawWindowHandle::Win32(h) => Some((h.hwnd.get() as *mut c_void, kPlatformTypeHWND)),
-        RawWindowHandle::Xlib(h) => {
-            Some((h.window as *mut c_void, kPlatformTypeX11EmbedWindowID))
-        }
+        RawWindowHandle::Xlib(h) => Some((h.window as *mut c_void, kPlatformTypeX11EmbedWindowID)),
         _ => None,
     }
 }
@@ -299,7 +298,10 @@ mod tests {
         assert_eq!(out, [Notice::EditorResize(EditorSize { width: 640, height: 480 })]);
 
         let editor = Vst3Editor { view, _frame: frame_object, home: Home::Parent };
-        assert_eq!(editor.resize(EditorSize { width: 50, height: 700 }), EditorSize { width: 100, height: 700 });
+        assert_eq!(
+            editor.resize(EditorSize { width: 50, height: 700 }),
+            EditorSize { width: 100, height: 700 }
+        );
         assert_eq!(editor.size(), EditorSize { width: 100, height: 700 });
         assert!(editor.fit(), "a parented editor stays open");
         editor.close();

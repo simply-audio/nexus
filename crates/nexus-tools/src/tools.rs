@@ -29,7 +29,10 @@ pub trait NexusTools: Send + Sync {
     async fn set_state(&self, req: SetStateRequest) -> Result<StateBlobInfo, ToolError>;
 
     async fn snapshot_state(&self, req: SnapshotStateRequest) -> Result<SnapshotInfo, ToolError>;
-    async fn restore_snapshot(&self, req: RestoreSnapshotRequest) -> Result<RestoreResult, ToolError>;
+    async fn restore_snapshot(
+        &self,
+        req: RestoreSnapshotRequest,
+    ) -> Result<RestoreResult, ToolError>;
     async fn list_snapshots(&self, req: ListSnapshotsRequest) -> Result<SnapshotList, ToolError>;
 
     /// Doc-level structural diff; `b` omitted = live state ("what did that
@@ -41,10 +44,12 @@ pub trait NexusTools: Send + Sync {
     // -----------------------------------------------------------------------
     // Catalog & Presets
 
-    async fn list_plugins(&self, req: ListPluginsRequest) -> Result<ListPluginsResponse, ToolError>;
+    async fn list_plugins(&self, req: ListPluginsRequest)
+    -> Result<ListPluginsResponse, ToolError>;
     async fn load_plugin(&self, req: LoadPluginRequest) -> Result<LoadPluginResponse, ToolError>;
 
-    async fn list_presets(&self, req: ListPresetsRequest) -> Result<ListPresetsResponse, ToolError>;
+    async fn list_presets(&self, req: ListPresetsRequest)
+    -> Result<ListPresetsResponse, ToolError>;
     async fn load_preset(&self, req: LoadPresetRequest) -> Result<LoadPresetResponse, ToolError>;
     async fn save_preset(&self, req: SavePresetRequest) -> Result<SavePresetResponse, ToolError>;
 
@@ -54,7 +59,10 @@ pub trait NexusTools: Send + Sync {
     async fn list_params(&self, req: ListParamsRequest) -> Result<ListParamsResponse, ToolError>;
     async fn get_params(&self, req: GetParamsRequest) -> Result<GetParamsResponse, ToolError>;
     async fn set_params(&self, req: SetParamsRequest) -> Result<SetParamsResponse, ToolError>;
-    async fn convert_param_value(&self, req: ConvertParamValueRequest) -> Result<ConvertParamValueResponse, ToolError>;
+    async fn convert_param_value(
+        &self,
+        req: ConvertParamValueRequest,
+    ) -> Result<ConvertParamValueResponse, ToolError>;
 
     // -----------------------------------------------------------------------
     // Performance & Sampling
@@ -63,5 +71,6 @@ pub trait NexusTools: Send + Sync {
     async fn play(&self, req: PlayRequest) -> Result<PlayResponse, ToolError>;
 
     /// Render audio offline through the plugin at max CPU speed without an audio driver.
-    async fn render_audio(&self, req: RenderAudioRequest) -> Result<RenderAudioResponse, ToolError>;
+    async fn render_audio(&self, req: RenderAudioRequest)
+    -> Result<RenderAudioResponse, ToolError>;
 }

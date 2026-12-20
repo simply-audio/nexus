@@ -77,7 +77,9 @@ impl IBStreamTrait for HostStream {
                 data.resize(pos + n, 0);
             }
             if n > 0 {
-                unsafe { ptr::copy_nonoverlapping(buffer as *const u8, data[pos..].as_mut_ptr(), n) };
+                unsafe {
+                    ptr::copy_nonoverlapping(buffer as *const u8, data[pos..].as_mut_ptr(), n)
+                };
             }
         }
         self.pos.set(pos + n);

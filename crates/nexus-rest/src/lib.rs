@@ -77,7 +77,9 @@ async fn run(registry: Arc<ToolRegistry>, port: u16) {
             let _ = axum::serve(v6, app).await;
         }
         (Err(e4), Err(e6)) => {
-            log::error!("nexus-rest: could not bind port {port} (v4: {e4}, v6: {e6}) — is another nexus running? Set NEXUS_REST_PORT to change it.");
+            log::error!(
+                "nexus-rest: could not bind port {port} (v4: {e4}, v6: {e6}) — is another nexus running? Set NEXUS_REST_PORT to change it."
+            );
         }
     }
 }
@@ -106,7 +108,9 @@ async fn invoke_tool(
     } else {
         match serde_json::from_slice(&body) {
             Ok(value) => value,
-            Err(e) => return error_response(ToolError::invalid_input(format!("body is not JSON: {e}"))),
+            Err(e) => {
+                return error_response(ToolError::invalid_input(format!("body is not JSON: {e}")));
+            }
         }
     };
     let timeout = match def.timeout_class {

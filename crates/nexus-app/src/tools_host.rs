@@ -3,11 +3,11 @@ use std::fs;
 use nexus_host::host::PluginDescriptor;
 use nexus_host::render::render_offline;
 use nexus_host::{PluginFormat, Preset};
-use nexus_tools::render::{render_error, render_options, render_response};
+use nexus_tools::ToolError;
 use nexus_tools::bridge::{HostSession, MainThreadHost};
+use nexus_tools::render::{render_error, render_options, render_response};
 use nexus_tools::service::sha256_hex;
 use nexus_tools::types::*;
-use nexus_tools::ToolError;
 
 use crate::app::NexusApp;
 
@@ -54,7 +54,10 @@ impl MainThreadHost for NexusApp {
                 Some(query_str) => {
                     p.descriptor.id.to_lowercase().contains(query_str)
                         || p.display_name().to_lowercase().contains(query_str)
-                        || p.descriptor.vendor.as_deref().is_some_and(|v| v.to_lowercase().contains(query_str))
+                        || p.descriptor
+                            .vendor
+                            .as_deref()
+                            .is_some_and(|v| v.to_lowercase().contains(query_str))
                 }
                 None => true,
             };
@@ -86,12 +89,22 @@ impl MainThreadHost for NexusApp {
             .iter()
             .find(|p| p.descriptor.id == target)
             .or_else(|| self.plugins.iter().find(|p| p.display_name().eq_ignore_ascii_case(target)))
-            .or_else(|| self.plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower)))
-            .or_else(|| self.plugins.iter().find(|p| p.display_name().to_lowercase().contains(&target_lower)))
+            .or_else(|| {
+                self.plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower))
+            })
+            .or_else(|| {
+                self.plugins
+                    .iter()
+                    .find(|p| p.display_name().to_lowercase().contains(&target_lower))
+            })
             .cloned();
 
         let plugin_ref = found.ok_or_else(|| {
-            ToolError::not_found(format!("plugin {:?} not found in catalog ({} available)", target, self.plugins.len()))
+            ToolError::not_found(format!(
+                "plugin {:?} not found in catalog ({} available)",
+                target,
+                self.plugins.len()
+            ))
         })?;
 
         let loaded = LoadedPlugin {
@@ -105,7 +118,10 @@ impl MainThreadHost for NexusApp {
         Ok(loaded)
     }
 
-    fn list_presets(&mut self, _plugin_id_filter: Option<&str>) -> Result<Vec<PresetItem>, ToolError> {
+    fn list_presets(
+        &mut self,
+        _plugin_id_filter: Option<&str>,
+    ) -> Result<Vec<PresetItem>, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let raw = instance.presets();
         Ok(raw
@@ -142,14 +158,14 @@ impl MainThreadHost for NexusApp {
             (preset_name_or_index.to_string(), idx)
         };
 
-        Ok(LoadPresetResponse {
-            name,
-            index,
-            loaded: true,
-        })
+        Ok(LoadPresetResponse { name, index, loaded: true })
     }
 
-    fn save_preset(&mut self, name: &str, _description: Option<&str>) -> Result<SavePresetResponse, ToolError> {
+    fn save_preset(
+        &mut self,
+        name: &str,
+        _description: Option<&str>,
+    ) -> Result<SavePresetResponse, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let loaded = self.loaded.as_ref().ok_or_else(ToolError::no_plugin)?;
 
@@ -185,11 +201,11 @@ impl MainThreadHost for NexusApp {
         let q = query.map(|s| s.to_lowercase());
         let filtered: Vec<_> = all_params
             .into_iter()
-            .filter(|p| {
-                match &q {
-                    Some(qs) => p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs),
-                    None => true,
+            .filter(|p| match &q {
+                Some(qs) => {
+                    p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs)
                 }
+                None => true,
             })
             .collect();
 
@@ -271,14 +287,13 @@ impl MainThreadHost for NexusApp {
             out_text = instance.param_value_to_text(id, v);
         }
 
-        Ok(ConvertParamValueResponse {
-            id,
-            value: out_val,
-            display_text: out_text,
-        })
+        Ok(ConvertParamValueResponse { id, value: out_val, display_text: out_text })
     }
 
-    fn play(&mut self, fugue: &nexus_host::fugue::CompositeFugue) -> Result<PlayResponse, ToolError> {
+    fn play(
+        &mut self,
+        fugue: &nexus_host::fugue::CompositeFugue,
+    ) -> Result<PlayResponse, ToolError> {
         let compiled = fugue.compile();
         let total_events = compiled.events.len();
         let duration_beats = compiled.duration_beats;
@@ -295,11 +310,7 @@ impl MainThreadHost for NexusApp {
             }
         }
 
-        Ok(PlayResponse {
-            queued: true,
-            duration_beats,
-            total_events,
-        })
+        Ok(PlayResponse { queued: true, duration_beats, total_events })
     }
 
     fn render_audio(&mut self, req: &RenderAudioRequest) -> Result<RenderAudioResponse, ToolError> {
@@ -310,8 +321,13 @@ impl MainThreadHost for NexusApp {
         // touches the live audio callback. This — and only this — is what
         // differs between the hosts; everything either side of `render_offline`
         // is `nexus_tools::render`.
-        let state = live_instance.save_state().map_err(|e| ToolError::plugin(format!("save_state: {e}")))?;
-        let mut clone = self.host.load(plugin_ref).map_err(|e| ToolError::plugin(format!("clone plugin instance: {e}")))?;
+        let state = live_instance
+            .save_state()
+            .map_err(|e| ToolError::plugin(format!("save_state: {e}")))?;
+        let mut clone = self
+            .host
+            .load(plugin_ref)
+            .map_err(|e| ToolError::plugin(format!("clone plugin instance: {e}")))?;
         let _ = clone.load_state(&state);
 
         let opts = render_options(req);
@@ -319,4 +335,3 @@ impl MainThreadHost for NexusApp {
         render_response(req, result)
     }
 }
-

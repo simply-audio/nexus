@@ -39,8 +39,15 @@ impl StateCodec for VitalCodec {
             .map_err(|e| ToolError::internal(format!("vital-json: state is not valid JSON: {e}")))
     }
 
-    fn encode(&self, _plugin: Option<&PluginDescriptor>, doc: &Value) -> Option<Result<Vec<u8>, ToolError>> {
-        Some(serde_json::to_vec(doc).map_err(|e| ToolError::internal(format!("vital-json encode: {e}"))))
+    fn encode(
+        &self,
+        _plugin: Option<&PluginDescriptor>,
+        doc: &Value,
+    ) -> Option<Result<Vec<u8>, ToolError>> {
+        Some(
+            serde_json::to_vec(doc)
+                .map_err(|e| ToolError::internal(format!("vital-json encode: {e}"))),
+        )
     }
 }
 
@@ -63,7 +70,12 @@ mod tests {
         let json = br#"{"settings": {}}"#;
         assert!(codec.confidence(Some(&vital_descriptor()), json) > 1);
         assert_eq!(codec.confidence(Some(&vital_descriptor()), b"\x00binary"), 0);
-        let other = PluginDescriptor { id: "com.serum".into(), name: Some("Serum 2".into()), vendor: None, version: None };
+        let other = PluginDescriptor {
+            id: "com.serum".into(),
+            name: Some("Serum 2".into()),
+            vendor: None,
+            version: None,
+        };
         assert_eq!(codec.confidence(Some(&other), json), 0);
         assert_eq!(codec.confidence(None, json), 0);
     }

@@ -66,7 +66,10 @@ pub struct Normalizer {
 
 #[derive(Debug, Clone, PartialEq)]
 enum Curve {
-    Linear { min: f64, max: f64 },
+    Linear {
+        min: f64,
+        max: f64,
+    },
     /// `plain(k / (SAMPLES − 1))` for `k` in `0..SAMPLES`.
     Sampled(Box<[f64; Normalizer::SAMPLES]>),
 }
@@ -106,8 +109,11 @@ impl Normalizer {
                     let x = k as f64 / (Self::SAMPLES - 1) as f64;
                     (p - (min + x * (max - min))).abs() <= tolerance
                 });
-                let curve =
-                    if linear { Curve::Linear { min, max } } else { Curve::Sampled(Box::new(samples)) };
+                let curve = if linear {
+                    Curve::Linear { min, max }
+                } else {
+                    Curve::Sampled(Box::new(samples))
+                };
                 (id, curve)
             })
             .collect();
@@ -153,7 +159,8 @@ impl Normalizer {
     /// Linear curves from a parameter list, for a format whose parameters are
     /// linear in their plain range (CLAP).
     pub fn linear(params: &[ParamInfo]) -> Self {
-        let range = |id: u32| params.iter().find(|p| p.id == id).map(|p| (p.min_value, p.max_value));
+        let range =
+            |id: u32| params.iter().find(|p| p.id == id).map(|p| (p.min_value, p.max_value));
         Self::sample(params.iter().map(|p| (p.id, 1)), |id, x| {
             let (min, max) = range(id).unwrap_or((0.0, 1.0));
             min + x * (max - min)
@@ -223,9 +230,9 @@ mod tests {
     #[test]
     fn linear_and_stepped_parameters_invert_exactly() {
         let n = Normalizer::sample([(1, 0), (2, 0), (3, 4)], |id, x| match id {
-            1 => x,                              // identity (JUCE)
-            2 => 20.0 + x * 19_980.0,            // a linear Hz range
-            _ => (x * 4.0).round(),              // 5 discrete steps
+            1 => x,                   // identity (JUCE)
+            2 => 20.0 + x * 19_980.0, // a linear Hz range
+            _ => (x * 4.0).round(),   // 5 discrete steps
         });
         assert_eq!(n.normalize(1, 0.3), 0.3);
         assert!((n.normalize(2, 10_010.0) - 0.5).abs() < 1e-12);
@@ -267,7 +274,10 @@ mod tests {
             assert!((back - x).abs() < 1e-9, "{x} → {back}");
         }
         let mid = n.plain(1, 0.25 + 0.5 / 32.0);
-        assert!((mid / (20.0 * 1000f64.powf(0.25 + 0.5 / 32.0)) - 1.0).abs() < 1e-2, "close between samples");
+        assert!(
+            (mid / (20.0 * 1000f64.powf(0.25 + 0.5 / 32.0)) - 1.0).abs() < 1e-2,
+            "close between samples"
+        );
         assert_eq!(n.plain(99, 0.7), 0.7, "unlisted");
         assert_eq!(n.plain(2, 7.0), 20_000.0, "clamped");
     }

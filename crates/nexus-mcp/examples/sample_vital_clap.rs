@@ -44,7 +44,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let render_res = host.render_audio(&req)?;
-    println!("CLAP Render: Duration = {:.2}s, Peak = {:.2} dBFS, Silent = {}", render_res.duration_s, render_res.peak_db, render_res.is_silent);
+    println!(
+        "CLAP Render: Duration = {:.2}s, Peak = {:.2} dBFS, Silent = {}",
+        render_res.duration_s, render_res.peak_db, render_res.is_silent
+    );
     println!("WAV File: {}", out_file.canonicalize()?.display());
     Ok(())
 }

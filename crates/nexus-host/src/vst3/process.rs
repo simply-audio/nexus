@@ -13,16 +13,15 @@ use std::sync::Arc;
 
 use vst3_sdk::Steinberg::Vst::{
     AudioBusBuffers, AudioBusBuffers__type0, ControllerNumbers_, Event, Event_, IAudioProcessor,
-    IAudioProcessorTrait, IEventList, IParameterChanges,
-    NoteExpressionTypeID, NoteExpressionTypeIDs_, NoteExpressionValueEvent, NoteOffEvent,
-    NoteOnEvent, PolyPressureEvent, ProcessContext, ProcessContext_, ProcessData, ProcessModes_,
-    SymbolicSampleSizes_,
+    IAudioProcessorTrait, IEventList, IParameterChanges, NoteExpressionTypeID,
+    NoteExpressionTypeIDs_, NoteExpressionValueEvent, NoteOffEvent, NoteOnEvent, PolyPressureEvent,
+    ProcessContext, ProcessContext_, ProcessData, ProcessModes_, SymbolicSampleSizes_,
 };
 use vst3_sdk::{ComPtr, ComWrapper};
 
 use crate::host::{AudioProcessor, HostError, ParamChange};
-use crate::notice::NoticeSender;
 use crate::midi::{ChannelVoice, Control};
+use crate::notice::NoticeSender;
 use crate::process::{
     Event as FacadeEvent, NoteEventKind, NoteExpression as FacadeNoteExpression, ProcessBlock,
     TimedEvent, Transport, TransportClock,
@@ -165,11 +164,8 @@ impl Vst3AudioProcessor {
 /// activation.
 pub fn fill_context(context: &mut ProcessContext, t: &Transport, sample_rate: f64, steady: i64) {
     use ProcessContext_::StatesAndFlags_::*;
-    let mut state = kTempoValid
-        | kTimeSigValid
-        | kProjectTimeMusicValid
-        | kBarPositionValid
-        | kContTimeValid;
+    let mut state =
+        kTempoValid | kTimeSigValid | kProjectTimeMusicValid | kBarPositionValid | kContTimeValid;
     if t.playing {
         state |= kPlaying;
     }
@@ -304,8 +300,12 @@ fn to_vst_event(timed: &TimedEvent) -> Option<Event> {
             }
         }
         FacadeEvent::Midi { .. } | FacadeEvent::Midi2 { .. } => match voice_of(&timed.event)? {
-            ChannelVoice::NoteOn { channel, key, velocity } => Some(on(channel, key, velocity as f32, -1)),
-            ChannelVoice::NoteOff { channel, key, velocity } => Some(off(channel, key, velocity as f32, -1)),
+            ChannelVoice::NoteOn { channel, key, velocity } => {
+                Some(on(channel, key, velocity as f32, -1))
+            }
+            ChannelVoice::NoteOff { channel, key, velocity } => {
+                Some(off(channel, key, velocity as f32, -1))
+            }
             ChannelVoice::PolyPressure { channel, key, pressure } => {
                 Some(poly_pressure(channel, key, pressure as f32, -1))
             }
@@ -422,7 +422,8 @@ impl AudioProcessor for Vst3AudioProcessor {
         let param_changes_com = param_changes.to_com_ptr::<IParameterChanges>();
         output_changes.begin();
         let output_changes_com = output_changes.to_com_ptr::<IParameterChanges>();
-        let output_changes_ptr = output_changes_com.as_ref().map_or(ptr::null_mut(), |p| p.as_ptr());
+        let output_changes_ptr =
+            output_changes_com.as_ref().map_or(ptr::null_mut(), |p| p.as_ptr());
         let param_changes_ptr = if param_changes.active_count() > 0 {
             param_changes_com.as_ref().map_or(ptr::null_mut(), |p| p.as_ptr())
         } else {
@@ -493,7 +494,9 @@ mod tests {
         fill_context(&mut context, &t, 48_000.0, 1_234);
         use ProcessContext_::StatesAndFlags_::*;
         let state = context.state as i64;
-        for flag in [kPlaying, kTempoValid, kTimeSigValid, kProjectTimeMusicValid, kBarPositionValid] {
+        for flag in
+            [kPlaying, kTempoValid, kTimeSigValid, kProjectTimeMusicValid, kBarPositionValid]
+        {
             assert_ne!(state & flag as i64, 0, "flag {flag} set");
         }
         assert_eq!(state & kCycleActive as i64, 0);
@@ -560,10 +563,7 @@ mod tests {
                 velocity: 0.0,
             },
         };
-        assert_eq!(
-            to_vst_event(&choke).unwrap().r#type,
-            EventTypes_::kNoteOffEvent as u16
-        );
+        assert_eq!(to_vst_event(&choke).unwrap().r#type, EventTypes_::kNoteOffEvent as u16);
 
         let end = TimedEvent {
             time: 30,
@@ -584,10 +584,7 @@ mod tests {
         // Raw Note On (0x90)
         let midi_on = TimedEvent {
             time: 5,
-            event: FacadeEvent::Midi {
-                port_index: 0,
-                data: [0x91, 64, 100],
-            },
+            event: FacadeEvent::Midi { port_index: 0, data: [0x91, 64, 100] },
         };
         let e = to_vst_event(&midi_on).expect("raw midi note on");
         assert_eq!(e.r#type, EventTypes_::kNoteOnEvent as u16);
@@ -597,23 +594,15 @@ mod tests {
         assert!((n.velocity - (100.0 / 127.0)).abs() < 1e-4);
 
         // Raw Note Off via 0x90 with vel 0
-        let midi_off0 = TimedEvent {
-            time: 6,
-            event: FacadeEvent::Midi {
-                port_index: 0,
-                data: [0x91, 64, 0],
-            },
-        };
+        let midi_off0 =
+            TimedEvent { time: 6, event: FacadeEvent::Midi { port_index: 0, data: [0x91, 64, 0] } };
         let e = to_vst_event(&midi_off0).expect("raw midi note off");
         assert_eq!(e.r#type, EventTypes_::kNoteOffEvent as u16);
 
         // Raw Poly Pressure (0xA0)
         let poly_press = TimedEvent {
             time: 15,
-            event: FacadeEvent::Midi {
-                port_index: 0,
-                data: [0xA2, 60, 96],
-            },
+            event: FacadeEvent::Midi { port_index: 0, data: [0xA2, 60, 96] },
         };
         let e = to_vst_event(&poly_press).expect("raw midi poly pressure");
         assert_eq!(e.r#type, EventTypes_::kPolyPressureEvent as u16);
@@ -627,10 +616,7 @@ mod tests {
         for status in [0xB0, 0xE0, 0xD0] {
             let midi = TimedEvent {
                 time: 0,
-                event: FacadeEvent::Midi {
-                    port_index: 0,
-                    data: [status, 64, 64],
-                },
+                event: FacadeEvent::Midi { port_index: 0, data: [status, 64, 64] },
             };
             assert!(to_vst_event(&midi).is_none());
         }
@@ -655,7 +641,8 @@ mod tests {
 
         let cc = midi2(0x40B1_4A00, u32::MAX / 4); // ch 1, CC 74
         assert!(to_vst_event(&cc).is_none(), "a controller is a parameter, not an event");
-        let map: MidiControllerMap = [((1, 74), 9), ((0, ControllerNumbers_::kPitchBend as i16), 12)].into();
+        let map: MidiControllerMap =
+            [((1, 74), 9), ((0, ControllerNumbers_::kPitchBend as i16), 12)].into();
         let voice = voice_of(&cc.event).unwrap();
         let (id, value) = midi_to_param(&map, voice).expect("CC 74 is mapped");
         assert_eq!(id, 9);
@@ -766,4 +753,3 @@ mod tests {
         }
     }
 }
-

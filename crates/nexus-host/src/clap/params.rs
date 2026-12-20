@@ -12,8 +12,8 @@ use clack_host::utils::Cookie;
 
 use crate::clap::host::NexusHost;
 use crate::clap::output::NoticeWriter;
-use crate::notice::NoticeQueue;
 use crate::host::ParamInfo;
+use crate::notice::NoticeQueue;
 
 /// Enumerate the plugin's parameters. Empty if it has no `params` extension.
 pub fn enumerate(instance: &mut PluginInstance<NexusHost>) -> Vec<ParamInfo> {
@@ -70,11 +70,7 @@ pub fn value_to_text(
 }
 
 /// Parse display text into plain value for parameter `id` via the plugin.
-pub fn text_to_value(
-    instance: &mut PluginInstance<NexusHost>,
-    id: u32,
-    text: &str,
-) -> Option<f64> {
+pub fn text_to_value(instance: &mut PluginInstance<NexusHost>, id: u32, text: &str) -> Option<f64> {
     let mut handle = instance.plugin_handle();
     let params = handle.get_extension::<PluginParams>()?;
     let id = ClapId::from_raw(id)?;

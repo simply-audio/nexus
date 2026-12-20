@@ -24,10 +24,7 @@ impl AudioBuffer {
     /// live frame count starts at `capacity`; shrink it per block with
     /// [`set_frames`](Self::set_frames).
     pub fn new(channels: usize, capacity: usize) -> Self {
-        Self {
-            channels: vec![vec![0.0; capacity]; channels],
-            frames: capacity,
-        }
+        Self { channels: vec![vec![0.0; capacity]; channels], frames: capacity }
     }
 
     /// An empty buffer with no channels — used for the input side of an
@@ -53,11 +50,7 @@ impl AudioBuffer {
     /// Set the live frame count for this block. Panics if `frames` exceeds the
     /// allocated capacity — the engine must size the buffer for its max block.
     pub fn set_frames(&mut self, frames: usize) {
-        assert!(
-            frames <= self.capacity(),
-            "frames {frames} exceeds capacity {}",
-            self.capacity()
-        );
+        assert!(frames <= self.capacity(), "frames {frames} exceeds capacity {}", self.capacity());
         self.frames = frames;
     }
 
@@ -211,23 +204,9 @@ pub enum Event {
         value: f64,
     },
     /// Parameter value change (`clap_event_param_value`).
-    ParamValue {
-        param_id: u32,
-        note_id: i32,
-        port_index: i16,
-        channel: i16,
-        key: i16,
-        value: f64,
-    },
+    ParamValue { param_id: u32, note_id: i32, port_index: i16, channel: i16, key: i16, value: f64 },
     /// Parameter modulation (`clap_event_param_mod`).
-    ParamMod {
-        param_id: u32,
-        note_id: i32,
-        port_index: i16,
-        channel: i16,
-        key: i16,
-        amount: f64,
-    },
+    ParamMod { param_id: u32, note_id: i32, port_index: i16, channel: i16, key: i16, amount: f64 },
     /// Begin a parameter edit gesture (`clap_event_param_gesture`).
     ParamGestureBegin { param_id: u32 },
     /// End a parameter edit gesture.

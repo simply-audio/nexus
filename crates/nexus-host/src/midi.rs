@@ -41,11 +41,21 @@ impl ChannelVoice {
             0x90 if data[2] & 0x7F > 0 => Self::NoteOn { channel, key, velocity: seven(data[2]) },
             0x80 | 0x90 => Self::NoteOff { channel, key, velocity: seven(data[2]) },
             0xA0 => Self::PolyPressure { channel, key, pressure: seven(data[2]) },
-            0xB0 => Self::Controller { channel, control: Control::Cc(key as u8), value: seven(data[2]) },
-            0xD0 => Self::Controller { channel, control: Control::ChannelPressure, value: seven(data[1]) },
+            0xB0 => {
+                Self::Controller { channel, control: Control::Cc(key as u8), value: seven(data[2]) }
+            }
+            0xD0 => Self::Controller {
+                channel,
+                control: Control::ChannelPressure,
+                value: seven(data[1]),
+            },
             0xE0 => {
                 let raw = (data[1] & 0x7F) as u32 | (((data[2] & 0x7F) as u32) << 7);
-                Self::Controller { channel, control: Control::PitchBend, value: raw as f64 / 16383.0 }
+                Self::Controller {
+                    channel,
+                    control: Control::PitchBend,
+                    value: raw as f64 / 16383.0,
+                }
             }
             _ => return None,
         })
@@ -71,9 +81,19 @@ impl ChannelVoice {
                     0x90 => Self::NoteOn { channel, key, velocity: sixteen },
                     0x80 => Self::NoteOff { channel, key, velocity: sixteen },
                     0xA0 => Self::PolyPressure { channel, key, pressure: thirty_two },
-                    0xB0 => Self::Controller { channel, control: Control::Cc(index & 0x7F), value: thirty_two },
-                    0xD0 => Self::Controller { channel, control: Control::ChannelPressure, value: thirty_two },
-                    0xE0 => Self::Controller { channel, control: Control::PitchBend, value: thirty_two },
+                    0xB0 => Self::Controller {
+                        channel,
+                        control: Control::Cc(index & 0x7F),
+                        value: thirty_two,
+                    },
+                    0xD0 => Self::Controller {
+                        channel,
+                        control: Control::ChannelPressure,
+                        value: thirty_two,
+                    },
+                    0xE0 => {
+                        Self::Controller { channel, control: Control::PitchBend, value: thirty_two }
+                    }
                     _ => return None,
                 })
             }
@@ -108,7 +128,11 @@ mod tests {
         );
         assert_eq!(
             ChannelVoice::from_midi1(&[0xD2, 127, 0]),
-            Some(ChannelVoice::Controller { channel: 2, control: Control::ChannelPressure, value: 1.0 })
+            Some(ChannelVoice::Controller {
+                channel: 2,
+                control: Control::ChannelPressure,
+                value: 1.0
+            })
         );
         assert_eq!(ChannelVoice::from_midi1(&[0xC0, 5, 0]), None, "program change");
     }
@@ -152,7 +176,11 @@ mod tests {
         );
         assert_eq!(
             ChannelVoice::from_ump(&m2(0xD0, 0, 0, 0)),
-            Some(ChannelVoice::Controller { channel: 0, control: Control::ChannelPressure, value: 0.0 })
+            Some(ChannelVoice::Controller {
+                channel: 0,
+                control: Control::ChannelPressure,
+                value: 0.0
+            })
         );
     }
 

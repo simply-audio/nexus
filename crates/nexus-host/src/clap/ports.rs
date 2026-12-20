@@ -50,10 +50,7 @@ impl IoLayout {
                 let Some(info) = note_ports.get(handle, i, true, &mut buffer) else {
                     continue;
                 };
-                if info
-                    .supported_dialects
-                    .intersects(NoteDialects::CLAP | NoteDialects::MIDI)
-                {
+                if info.supported_dialects.intersects(NoteDialects::CLAP | NoteDialects::MIDI) {
                     layout.note_port = Some(i as u16);
                     layout.prefers_midi = !info.supported_dialects.intersects(NoteDialects::CLAP);
                     break;

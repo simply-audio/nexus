@@ -38,15 +38,11 @@ pub fn build_output_stream(
             .and_then(|mut devices| devices.find(|d| d.name().map(|n| n == name).unwrap_or(false)))
             .or_else(|| host.default_output_device())
             .context("requested output device not found and no default")?,
-        None => host
-            .default_output_device()
-            .context("no default audio output device")?,
+        None => host.default_output_device().context("no default audio output device")?,
     };
     let device_name = device.name().unwrap_or_else(|_| "output".to_string());
 
-    let supported = device
-        .default_output_config()
-        .context("no default output config")?;
+    let supported = device.default_output_config().context("no default output config")?;
     if supported.sample_format() != cpal::SampleFormat::F32 {
         anyhow::bail!(
             "unsupported sample format {:?} (only f32 for now)",
@@ -123,10 +119,7 @@ pub fn build_output_stream(
         )
         .context("build output stream")?;
 
-    Ok((
-        stream,
-        OutputInfo { device_name, sample_rate, channels, max_block: MAX_BLOCK },
-    ))
+    Ok((stream, OutputInfo { device_name, sample_rate, channels, max_block: MAX_BLOCK }))
 }
 
 /// Write the plugin's planar output into CPAL's interleaved buffer. A mono
@@ -136,11 +129,7 @@ fn interleave(output: &AudioBuffer, data: &mut [f32], channels: usize, frames: u
     for frame in 0..frames {
         for ch in 0..channels {
             let src_ch = if ch < produced { ch } else { 0 };
-            let sample = output
-                .channel(src_ch)
-                .and_then(|c| c.get(frame))
-                .copied()
-                .unwrap_or(0.0);
+            let sample = output.channel(src_ch).and_then(|c| c.get(frame)).copied().unwrap_or(0.0);
             data[frame * channels + ch] = sample;
         }
     }

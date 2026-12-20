@@ -112,7 +112,10 @@ fn output_events_from_process_arrive_in_order_without_allocating() {
 fn a_requested_flush_runs_on_pump() {
     let mut instance = load(&test_plugin());
     instance.set_param(param::VOLUME, 0.75).unwrap();
-    assert_eq!(ask(instance.as_mut(), notify::FLUSH), [Notice::ParamValue { id: param::VOLUME, value: 0.75 }]);
+    assert_eq!(
+        ask(instance.as_mut(), notify::FLUSH),
+        [Notice::ParamValue { id: param::VOLUME, value: 0.75 }]
+    );
 }
 
 /// A processor that was dropped still has its notices read: the next
@@ -142,7 +145,11 @@ fn vst3_output_parameter_changes_become_notices_without_allocating() {
     use nexus_host::vst3::params::Normalizer;
 
     let changes = HostParameterChanges::output();
-    let normalizer = Normalizer::sample([(1, 0), (2, 0)], |id, x| if id == 1 { x } else { 20.0 * 1000f64.powf(x) });
+    let normalizer =
+        Normalizer::sample(
+            [(1, 0), (2, 0)],
+            |id, x| if id == 1 { x } else { 20.0 * 1000f64.powf(x) },
+        );
     let (mut sender, mut receiver) = nexus_host::notice::ring(nexus_host::notice::RING);
     const BLOCKS: usize = 200;
     let allocated = allocations(|| {

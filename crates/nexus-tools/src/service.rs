@@ -47,7 +47,10 @@ impl ToolsService {
     }
 
     /// The blob a state-reading tool operates on: a snapshot, or the live state.
-    async fn source_blob(&self, snapshot: Option<&str>) -> Result<(Arc<Vec<u8>>, String), ToolError> {
+    async fn source_blob(
+        &self,
+        snapshot: Option<&str>,
+    ) -> Result<(Arc<Vec<u8>>, String), ToolError> {
         match snapshot {
             Some(name) => {
                 let snapshot = self.snapshots.get(name)?;
@@ -218,9 +221,21 @@ impl NexusTools for ToolsService {
         } else if size <= req.max_bytes {
             (Some(BASE64.encode(blob.as_slice())), None)
         } else {
-            (None, Some(format!("state is {size} bytes > max_bytes {} — raise max_bytes or use decode_state/snapshots instead", req.max_bytes)))
+            (
+                None,
+                Some(format!(
+                    "state is {size} bytes > max_bytes {} — raise max_bytes or use decode_state/snapshots instead",
+                    req.max_bytes
+                )),
+            )
         };
-        Ok(StateBlobInfo { plugin_id, size_bytes: size, sha256: sha256_hex(&blob), base64, data_omitted })
+        Ok(StateBlobInfo {
+            plugin_id,
+            size_bytes: size,
+            sha256: sha256_hex(&blob),
+            base64,
+            data_omitted,
+        })
     }
 
     async fn set_state(&self, req: SetStateRequest) -> Result<StateBlobInfo, ToolError> {
@@ -256,7 +271,10 @@ impl NexusTools for ToolsService {
         Ok(info)
     }
 
-    async fn restore_snapshot(&self, req: RestoreSnapshotRequest) -> Result<RestoreResult, ToolError> {
+    async fn restore_snapshot(
+        &self,
+        req: RestoreSnapshotRequest,
+    ) -> Result<RestoreResult, ToolError> {
         Self::check_instance(&req.instance)?;
         let snapshot = self.snapshots.get(&req.name)?;
         let plugin_id = self.plugin_id().await?;
@@ -287,7 +305,11 @@ impl NexusTools for ToolsService {
         let doc_a = codec.decode(descriptor.as_ref(), &a.data)?;
         let doc_b = codec.decode(descriptor.as_ref(), &b_blob)?;
         let outcome = diff_docs(&doc_a, &doc_b);
-        Ok(StateDiff { codec: codec.id().to_string(), changes: outcome.changes, truncated: outcome.truncated })
+        Ok(StateDiff {
+            codec: codec.id().to_string(),
+            changes: outcome.changes,
+            truncated: outcome.truncated,
+        })
     }
 
     async fn list_codecs(&self, req: ListCodecsRequest) -> Result<CodecList, ToolError> {
@@ -295,7 +317,10 @@ impl NexusTools for ToolsService {
         Ok(CodecList { codecs: self.codecs.list() })
     }
 
-    async fn list_plugins(&self, req: ListPluginsRequest) -> Result<ListPluginsResponse, ToolError> {
+    async fn list_plugins(
+        &self,
+        req: ListPluginsRequest,
+    ) -> Result<ListPluginsResponse, ToolError> {
         Self::check_instance(&req.instance)?;
         let plugins = self.bridge.list_plugins(req.query).await?;
         Ok(ListPluginsResponse { plugins })
@@ -307,7 +332,10 @@ impl NexusTools for ToolsService {
         Ok(LoadPluginResponse { loaded })
     }
 
-    async fn list_presets(&self, req: ListPresetsRequest) -> Result<ListPresetsResponse, ToolError> {
+    async fn list_presets(
+        &self,
+        req: ListPresetsRequest,
+    ) -> Result<ListPresetsResponse, ToolError> {
         Self::check_instance(&req.instance)?;
         let presets = self.bridge.list_presets(req.plugin_id).await?;
         Ok(ListPresetsResponse { presets })
@@ -340,7 +368,10 @@ impl NexusTools for ToolsService {
         Ok(SetParamsResponse { updated })
     }
 
-    async fn convert_param_value(&self, req: ConvertParamValueRequest) -> Result<ConvertParamValueResponse, ToolError> {
+    async fn convert_param_value(
+        &self,
+        req: ConvertParamValueRequest,
+    ) -> Result<ConvertParamValueResponse, ToolError> {
         Self::check_instance(&req.instance)?;
         self.bridge.convert_param_value(req.id, req.value, req.text).await
     }
@@ -350,7 +381,10 @@ impl NexusTools for ToolsService {
         self.bridge.play(req.fugue).await
     }
 
-    async fn render_audio(&self, req: RenderAudioRequest) -> Result<RenderAudioResponse, ToolError> {
+    async fn render_audio(
+        &self,
+        req: RenderAudioRequest,
+    ) -> Result<RenderAudioResponse, ToolError> {
         Self::check_instance(&req.instance)?;
         self.bridge.render_audio(req).await
     }
@@ -466,11 +500,7 @@ mod tests {
             if !self.loaded {
                 return Err(ToolError::no_plugin());
             }
-            Ok(LoadPresetResponse {
-                name: preset.into(),
-                index: 0,
-                loaded: true,
-            })
+            Ok(LoadPresetResponse { name: preset.into(), index: 0, loaded: true })
         }
     }
 
@@ -503,8 +533,8 @@ mod tests {
     #[test]
     fn unknown_instance_is_rejected() {
         let (svc, handle) = service(MockHost::vital());
-        let err = block_on(svc.get_session(GetSessionRequest { instance: "other".into() }))
-            .unwrap_err();
+        let err =
+            block_on(svc.get_session(GetSessionRequest { instance: "other".into() })).unwrap_err();
         assert_eq!(err.code, ErrorCode::InvalidInstance);
         done(svc, handle);
     }
@@ -639,17 +669,21 @@ mod tests {
         let stale = block_on(svc.edit_state(EditStateRequest {
             instance: "default".into(),
             base_sha256: base.base_sha256,
-            edits: vec![StateEdit { path: "/settings/osc_1_level".into(), op: EditOp::Set { value: json!(0.1) } }],
+            edits: vec![StateEdit {
+                path: "/settings/osc_1_level".into(),
+                op: EditOp::Set { value: json!(0.1) },
+            }],
             apply: true,
         }));
         assert_eq!(stale.unwrap_err().code, ErrorCode::Conflict);
 
         // The auto-snapshot restores the pre-edit state.
-        let restored = block_on(svc.restore_snapshot(RestoreSnapshotRequest {
-            instance: "default".into(),
-            name: auto,
-        }))
-        .unwrap();
+        let restored =
+            block_on(svc.restore_snapshot(RestoreSnapshotRequest {
+                instance: "default".into(),
+                name: auto,
+            }))
+            .unwrap();
         assert!(restored.auto_snapshot.is_some());
         let back = block_on(svc.decode_state(DecodeStateRequest {
             instance: "default".into(),
@@ -782,10 +816,17 @@ mod tests {
         let params = block_on(svc.list_params(ListParamsRequest::default())).unwrap();
         assert_eq!(params.total, 0);
 
-        let get_p = block_on(svc.get_params(GetParamsRequest { instance: "default".into(), ids: vec![0, 1] })).unwrap();
+        let get_p = block_on(
+            svc.get_params(GetParamsRequest { instance: "default".into(), ids: vec![0, 1] }),
+        )
+        .unwrap();
         assert_eq!(get_p.params.len(), 0);
 
-        let set_p = block_on(svc.set_params(SetParamsRequest { instance: "default".into(), params: vec![SetParamItem { id: 0, value: 0.5 }] })).unwrap();
+        let set_p = block_on(svc.set_params(SetParamsRequest {
+            instance: "default".into(),
+            params: vec![SetParamItem { id: 0, value: 0.5 }],
+        }))
+        .unwrap();
         assert_eq!(set_p.updated.len(), 0);
 
         let conv_p = block_on(svc.convert_param_value(ConvertParamValueRequest {
@@ -793,7 +834,8 @@ mod tests {
             id: 0,
             value: Some(0.5),
             text: None,
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(conv_p.id, 0);
 
         done(svc, handle);

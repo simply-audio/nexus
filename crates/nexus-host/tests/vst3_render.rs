@@ -21,7 +21,8 @@ fn main() {
     }
 
     // VST3 folders only: no CLAP binary is loaded into this process.
-    let catalog = PluginCatalog::scan_in(&CatalogPaths { clap: vec![], ..CatalogPaths::standard() });
+    let catalog =
+        PluginCatalog::scan_in(&CatalogPaths { clap: vec![], ..CatalogPaths::standard() });
     let Some(plugin) = pick_synth(&catalog) else {
         eprintln!("no known VST3 synth installed; skipping");
         return;

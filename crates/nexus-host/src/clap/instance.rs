@@ -12,6 +12,7 @@ use std::path::Path;
 use clack_host::prelude::*;
 use crossbeam_channel::{Receiver, unbounded};
 
+use crate::binary::Lease;
 #[cfg(target_os = "macos")]
 use crate::clap::gui::ClapEditor;
 use crate::clap::host::{
@@ -23,7 +24,6 @@ use crate::host::{
     AudioConfig, AudioProcessor, EventSupport, HostError, PluginInstance as HostPluginInstance,
 };
 use crate::notice::{Notice, NoticeQueue, NoticeReceiver};
-use crate::binary::Lease;
 use crate::replica::{Origin, Replica};
 
 /// A loaded CLAP plugin (main-thread side).
@@ -191,7 +191,11 @@ impl HostPluginInstance for ClapPluginInstance {
             let change = crate::host::ParamChange { id, value, offset_frames: 0 };
             return change.queue(self.param_producer.as_mut());
         }
-        if crate::clap::params::flush_inactive(&mut self.instance, Some((id, value)), &mut self.notices) {
+        if crate::clap::params::flush_inactive(
+            &mut self.instance,
+            Some((id, value)),
+            &mut self.notices,
+        ) {
             Ok(())
         } else {
             Err(HostError::Load("plugin has no params extension".into()))
@@ -241,9 +245,7 @@ impl HostPluginInstance for ClapPluginInstance {
         }
         #[cfg(not(target_os = "macos"))]
         {
-            Err(HostError::Load(
-                "GUI editor embedding is not supported on this platform".into(),
-            ))
+            Err(HostError::Load("GUI editor embedding is not supported on this platform".into()))
         }
     }
 
@@ -261,9 +263,7 @@ impl HostPluginInstance for ClapPluginInstance {
         #[cfg(not(target_os = "macos"))]
         {
             let _ = parent;
-            Err(HostError::Load(
-                "GUI editor embedding is not supported on this platform".into(),
-            ))
+            Err(HostError::Load("GUI editor embedding is not supported on this platform".into()))
         }
     }
 

@@ -11,8 +11,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::host::{Host, HostError, PluginDescriptor, PluginFormat, PluginInstance};
 use crate::discovery::catalog::PluginRef;
+use crate::host::{Host, HostError, PluginDescriptor, PluginFormat, PluginInstance};
 
 /// A saved plugin reference plus its serialized state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,7 +29,10 @@ pub struct Preset {
 
 impl Preset {
     /// Capture a loaded plugin's current state as a preset.
-    pub fn capture(plugin: &PluginRef, instance: &mut dyn PluginInstance) -> Result<Self, HostError> {
+    pub fn capture(
+        plugin: &PluginRef,
+        instance: &mut dyn PluginInstance,
+    ) -> Result<Self, HostError> {
         Ok(Self {
             format: plugin.format,
             plugin_id: plugin.descriptor.id.clone(),

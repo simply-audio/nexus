@@ -26,9 +26,7 @@ const KEY_MAP: &[(Key, i32)] = &[
     (Key::K, 12),
 ];
 
-const NOTE_NAMES: &[&str] = &[
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C",
-];
+const NOTE_NAMES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C"];
 
 /// A note-on or note-off the app should forward to the engine.
 pub enum KeyEvent {

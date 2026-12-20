@@ -9,8 +9,8 @@ use nexus_host::discovery::catalog::{PluginCatalog, PluginRef};
 use nexus_host::host::PluginDescriptor;
 use nexus_host::render::render_offline;
 use nexus_host::{Host, PluginFormat, PluginInstance, Preset};
-use nexus_tools::render::{render_error, render_options, render_response};
 use nexus_tools::bridge::{HostBridge, HostRequest, HostSession, MainThreadHost};
+use nexus_tools::render::{render_error, render_options, render_response};
 use nexus_tools::service::sha256_hex;
 use nexus_tools::types::*;
 use nexus_tools::{ToolError, ToolRegistry, ToolsService};
@@ -32,12 +32,7 @@ pub struct StandaloneHost {
 impl StandaloneHost {
     pub fn new() -> Self {
         let catalog = PluginCatalog::load_or_scan();
-        Self {
-            host: Host::new(),
-            catalog,
-            loaded: None,
-            instance: None,
-        }
+        Self { host: Host::new(), catalog, loaded: None, instance: None }
     }
 }
 
@@ -83,7 +78,10 @@ impl MainThreadHost for StandaloneHost {
                 Some(query_str) => {
                     p.descriptor.id.to_lowercase().contains(query_str)
                         || p.display_name().to_lowercase().contains(query_str)
-                        || p.descriptor.vendor.as_deref().is_some_and(|v| v.to_lowercase().contains(query_str))
+                        || p.descriptor
+                            .vendor
+                            .as_deref()
+                            .is_some_and(|v| v.to_lowercase().contains(query_str))
                 }
                 None => true,
             };
@@ -112,15 +110,26 @@ impl MainThreadHost for StandaloneHost {
             .iter()
             .find(|p| p.descriptor.id == target)
             .or_else(|| plugins.iter().find(|p| p.display_name().eq_ignore_ascii_case(target)))
-            .or_else(|| plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower)))
-            .or_else(|| plugins.iter().find(|p| p.display_name().to_lowercase().contains(&target_lower)))
+            .or_else(|| {
+                plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower))
+            })
+            .or_else(|| {
+                plugins.iter().find(|p| p.display_name().to_lowercase().contains(&target_lower))
+            })
             .cloned();
 
         let plugin_ref = found.ok_or_else(|| {
-            ToolError::not_found(format!("plugin {:?} not found in catalog ({} available)", target, plugins.len()))
+            ToolError::not_found(format!(
+                "plugin {:?} not found in catalog ({} available)",
+                target,
+                plugins.len()
+            ))
         })?;
 
-        let instance = self.host.load(&plugin_ref).map_err(|e| ToolError::plugin(format!("load plugin: {e}")))?;
+        let instance = self
+            .host
+            .load(&plugin_ref)
+            .map_err(|e| ToolError::plugin(format!("load plugin: {e}")))?;
 
         let loaded = LoadedPlugin {
             plugin_id: plugin_ref.descriptor.id.clone(),
@@ -134,7 +143,10 @@ impl MainThreadHost for StandaloneHost {
         Ok(loaded)
     }
 
-    fn list_presets(&mut self, _plugin_id_filter: Option<&str>) -> Result<Vec<PresetItem>, ToolError> {
+    fn list_presets(
+        &mut self,
+        _plugin_id_filter: Option<&str>,
+    ) -> Result<Vec<PresetItem>, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let raw = instance.presets();
         Ok(raw
@@ -171,14 +183,14 @@ impl MainThreadHost for StandaloneHost {
             (preset_name_or_index.to_string(), idx)
         };
 
-        Ok(LoadPresetResponse {
-            name,
-            index,
-            loaded: true,
-        })
+        Ok(LoadPresetResponse { name, index, loaded: true })
     }
 
-    fn save_preset(&mut self, name: &str, _description: Option<&str>) -> Result<SavePresetResponse, ToolError> {
+    fn save_preset(
+        &mut self,
+        name: &str,
+        _description: Option<&str>,
+    ) -> Result<SavePresetResponse, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let loaded = self.loaded.as_ref().ok_or_else(ToolError::no_plugin)?;
 
@@ -214,11 +226,11 @@ impl MainThreadHost for StandaloneHost {
         let q = query.map(|s| s.to_lowercase());
         let filtered: Vec<_> = all_params
             .into_iter()
-            .filter(|p| {
-                match &q {
-                    Some(qs) => p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs),
-                    None => true,
+            .filter(|p| match &q {
+                Some(qs) => {
+                    p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs)
                 }
+                None => true,
             })
             .collect();
 
@@ -300,14 +312,13 @@ impl MainThreadHost for StandaloneHost {
             out_text = instance.param_value_to_text(id, v);
         }
 
-        Ok(ConvertParamValueResponse {
-            id,
-            value: out_val,
-            display_text: out_text,
-        })
+        Ok(ConvertParamValueResponse { id, value: out_val, display_text: out_text })
     }
 
-    fn play(&mut self, fugue: &nexus_host::fugue::CompositeFugue) -> Result<PlayResponse, ToolError> {
+    fn play(
+        &mut self,
+        fugue: &nexus_host::fugue::CompositeFugue,
+    ) -> Result<PlayResponse, ToolError> {
         let compiled = fugue.compile();
         Ok(PlayResponse {
             queued: true,
@@ -328,7 +339,8 @@ impl MainThreadHost for StandaloneHost {
     }
 }
 
-pub fn create_standalone_registry() -> (Arc<ToolRegistry>, crossbeam_channel::Receiver<HostRequest>) {
+pub fn create_standalone_registry() -> (Arc<ToolRegistry>, crossbeam_channel::Receiver<HostRequest>)
+{
     let (bridge, rx) = HostBridge::channel(Arc::new(|| {}));
     let service = Arc::new(ToolsService::new(bridge));
     let registry = Arc::new(ToolRegistry::standard(service));

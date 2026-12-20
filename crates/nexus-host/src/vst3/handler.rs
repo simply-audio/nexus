@@ -129,7 +129,9 @@ impl HandlerQueue {
                         None => pending.set(id, value),
                         Some(ring) => {
                             if ring.push(ControllerEdit { id, normalized }).is_err() {
-                                log::warn!("VST3 editor edit of parameter {id} dropped: the edit ring is full");
+                                log::warn!(
+                                    "VST3 editor edit of parameter {id} dropped: the edit ring is full"
+                                );
                             }
                         }
                     }

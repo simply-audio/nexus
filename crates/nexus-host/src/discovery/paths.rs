@@ -56,7 +56,10 @@ fn default_search_paths(home: Option<&Path>, format: PluginFormat) -> Vec<PathBu
 
 /// The standard macOS directories for `format`, user scope before system scope.
 #[allow(dead_code)]
-pub(crate) fn macos_default_search_paths(home: Option<&Path>, format: PluginFormat) -> Vec<PathBuf> {
+pub(crate) fn macos_default_search_paths(
+    home: Option<&Path>,
+    format: PluginFormat,
+) -> Vec<PathBuf> {
     let subdir = match format {
         PluginFormat::Clap => "CLAP",
         PluginFormat::Vst3 => "VST3",
@@ -73,7 +76,10 @@ pub(crate) fn macos_default_search_paths(home: Option<&Path>, format: PluginForm
 /// - CLAP: User `~/.clap`, System `/usr/lib/clap`, `/usr/local/lib/clap`
 /// - VST3: User `~/.vst3`, System `/usr/lib/vst3`, `/usr/local/lib/vst3`
 #[allow(dead_code)]
-pub(crate) fn linux_default_search_paths(home: Option<&Path>, format: PluginFormat) -> Vec<PathBuf> {
+pub(crate) fn linux_default_search_paths(
+    home: Option<&Path>,
+    format: PluginFormat,
+) -> Vec<PathBuf> {
     let mut paths = Vec::with_capacity(3);
     let (user_dir, sys_dir) = match format {
         PluginFormat::Clap => (".clap", "clap"),
@@ -168,10 +174,7 @@ mod tests {
         let paths = linux_default_search_paths(None, PluginFormat::Vst3);
         assert_eq!(
             paths,
-            vec![
-                PathBuf::from("/usr/lib/vst3"),
-                PathBuf::from("/usr/local/lib/vst3"),
-            ]
+            vec![PathBuf::from("/usr/lib/vst3"), PathBuf::from("/usr/local/lib/vst3"),]
         );
     }
 

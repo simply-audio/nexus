@@ -24,9 +24,9 @@ pub mod preset;
 pub mod process;
 pub mod render;
 pub mod replica;
-pub mod vst3;
 #[cfg(feature = "ui")]
 pub mod ui;
+pub mod vst3;
 
 pub use discovery::catalog::{CatalogFailure, CatalogPaths, PluginCatalog, PluginRef};
 pub use fugue::{CompositeFugue, FugueDefinition, FugueEvent, TimedFugueEvent};
@@ -36,6 +36,6 @@ pub use host::{
 };
 pub use notice::{Notice, Rescan};
 pub use preset::Preset;
+pub use render::{RenderOptions, RenderResult, render_offline};
 pub use replica::Replica;
 pub use vst3::params::Normalizer;
-pub use render::{render_offline, RenderOptions, RenderResult};

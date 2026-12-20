@@ -1,12 +1,14 @@
 //! Standalone `nexus-mcp` binary: serves the Nexus MCP tools over stdio or Streamable HTTP.
 
 use clap::Parser;
-use nexus_mcp::server::{serve_http, serve_stdio, DEFAULT_PORT};
+use nexus_mcp::server::{DEFAULT_PORT, serve_http, serve_stdio};
 use nexus_mcp::standalone::{create_standalone_registry, spawn_standalone_worker};
 
 #[derive(Parser, Debug)]
 #[command(name = "nexus-mcp")]
-#[command(about = "Nexus Model Context Protocol (MCP) server for audio plugin sampling, control, and state exploration")]
+#[command(
+    about = "Nexus Model Context Protocol (MCP) server for audio plugin sampling, control, and state exploration"
+)]
 struct Cli {
     /// Port for the streamable HTTP server
     #[arg(short, long, default_value_t = DEFAULT_PORT)]

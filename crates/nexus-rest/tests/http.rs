@@ -16,7 +16,11 @@ struct Stub;
 #[async_trait]
 impl NexusTools for Stub {
     async fn get_session(&self, _req: GetSessionRequest) -> Result<SessionInfo, ToolError> {
-        Ok(SessionInfo { loaded: None, sample_rate: Some(48000.0), corpus_directory: "/corpus".into() })
+        Ok(SessionInfo {
+            loaded: None,
+            sample_rate: Some(48000.0),
+            corpus_directory: "/corpus".into(),
+        })
     }
     async fn decode_state(&self, _req: DecodeStateRequest) -> Result<DecodedState, ToolError> {
         Err(ToolError::no_plugin())
@@ -33,7 +37,10 @@ impl NexusTools for Stub {
     async fn snapshot_state(&self, _req: SnapshotStateRequest) -> Result<SnapshotInfo, ToolError> {
         Err(ToolError::no_plugin())
     }
-    async fn restore_snapshot(&self, _req: RestoreSnapshotRequest) -> Result<RestoreResult, ToolError> {
+    async fn restore_snapshot(
+        &self,
+        _req: RestoreSnapshotRequest,
+    ) -> Result<RestoreResult, ToolError> {
         Err(ToolError::no_plugin())
     }
     async fn list_snapshots(&self, _req: ListSnapshotsRequest) -> Result<SnapshotList, ToolError> {
@@ -45,13 +52,19 @@ impl NexusTools for Stub {
     async fn list_codecs(&self, _req: ListCodecsRequest) -> Result<CodecList, ToolError> {
         Ok(CodecList { codecs: vec![] })
     }
-    async fn list_plugins(&self, _req: ListPluginsRequest) -> Result<ListPluginsResponse, ToolError> {
+    async fn list_plugins(
+        &self,
+        _req: ListPluginsRequest,
+    ) -> Result<ListPluginsResponse, ToolError> {
         Ok(ListPluginsResponse { plugins: vec![] })
     }
     async fn load_plugin(&self, _req: LoadPluginRequest) -> Result<LoadPluginResponse, ToolError> {
         Err(ToolError::no_plugin())
     }
-    async fn list_presets(&self, _req: ListPresetsRequest) -> Result<ListPresetsResponse, ToolError> {
+    async fn list_presets(
+        &self,
+        _req: ListPresetsRequest,
+    ) -> Result<ListPresetsResponse, ToolError> {
         Ok(ListPresetsResponse { presets: vec![] })
     }
     async fn load_preset(&self, _req: LoadPresetRequest) -> Result<LoadPresetResponse, ToolError> {
@@ -69,13 +82,19 @@ impl NexusTools for Stub {
     async fn set_params(&self, _req: SetParamsRequest) -> Result<SetParamsResponse, ToolError> {
         Ok(SetParamsResponse { updated: vec![] })
     }
-    async fn convert_param_value(&self, req: ConvertParamValueRequest) -> Result<ConvertParamValueResponse, ToolError> {
+    async fn convert_param_value(
+        &self,
+        req: ConvertParamValueRequest,
+    ) -> Result<ConvertParamValueResponse, ToolError> {
         Ok(ConvertParamValueResponse { id: req.id, value: req.value, display_text: req.text })
     }
     async fn play(&self, _req: PlayRequest) -> Result<PlayResponse, ToolError> {
         Ok(PlayResponse { queued: true, duration_beats: 4.0, total_events: 0 })
     }
-    async fn render_audio(&self, _req: RenderAudioRequest) -> Result<RenderAudioResponse, ToolError> {
+    async fn render_audio(
+        &self,
+        _req: RenderAudioRequest,
+    ) -> Result<RenderAudioResponse, ToolError> {
         Err(ToolError::no_plugin())
     }
 }

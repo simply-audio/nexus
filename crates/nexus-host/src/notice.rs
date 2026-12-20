@@ -224,7 +224,10 @@ mod tests {
         }
         let mut out = Vec::new();
         rx.drain_into(&mut out);
-        assert_eq!(out, [Notice::GestureBegin(0), Notice::GestureBegin(1), Notice::GestureBegin(2)]);
+        assert_eq!(
+            out,
+            [Notice::GestureBegin(0), Notice::GestureBegin(1), Notice::GestureBegin(2)]
+        );
         assert_eq!(rx.dropped(), 2);
         assert!(tx.send(Notice::Restart), "room again once drained");
     }

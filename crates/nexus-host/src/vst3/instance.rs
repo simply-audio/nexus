@@ -9,22 +9,21 @@
 use std::path::Path;
 
 use vst3_sdk::Steinberg::Vst::{
-    BusDirection, BusDirections_, BusInfo, ControllerNumbers_, IAudioProcessor, IComponentHandler,
-    RestartFlags_,
-    IAudioProcessorTrait, IComponent, IComponentTrait, IConnectionPoint, IConnectionPointTrait,
-    IEditController, IEditControllerTrait, IMidiMapping, IMidiMappingTrait, IUnitInfoTrait,
-    MediaType, MediaTypes_, ParamID, ProcessModes_, ProcessSetup, SpeakerArr,
-    SpeakerArrangement, SymbolicSampleSizes_,
+    BusDirection, BusDirections_, BusInfo, ControllerNumbers_, IAudioProcessor,
+    IAudioProcessorTrait, IComponent, IComponentHandler, IComponentTrait, IConnectionPoint,
+    IConnectionPointTrait, IEditController, IEditControllerTrait, IMidiMapping, IMidiMappingTrait,
+    IUnitInfoTrait, MediaType, MediaTypes_, ParamID, ProcessModes_, ProcessSetup, RestartFlags_,
+    SpeakerArr, SpeakerArrangement, SymbolicSampleSizes_,
 };
 use vst3_sdk::Steinberg::{FUnknown, IBStream, IPluginBaseTrait, TUID, kResultOk};
 use vst3_sdk::{ComPtr, ComWrapper};
 
+use crate::binary::Lease;
 use crate::host::{AudioConfig, AudioProcessor, EventSupport, HostError, PluginInstance};
+use crate::notice::{Notice, NoticeQueue, NoticeReceiver};
+use crate::replica::{Origin, Replica};
 #[cfg(target_os = "macos")]
 use crate::vst3::editor::Vst3Editor;
-use crate::notice::{Notice, NoticeQueue, NoticeReceiver};
-use crate::binary::Lease;
-use crate::replica::{Origin, Replica};
 use crate::vst3::handler::{HandlerQueue, Vst3ComponentHandler};
 use crate::vst3::host_app::Vst3HostApp;
 use crate::vst3::module::{Vst3Factory, Vst3Module};
@@ -157,10 +156,7 @@ impl PluginInstance for Vst3PluginInstance {
     /// pitch bend, and aftertouch are delivered to parameter changes
     /// when mapped via `IMidiMapping`.
     fn event_support(&self) -> EventSupport {
-        EventSupport {
-            raw_midi: !self.midi_map.is_empty(),
-            note_expression: true,
-        }
+        EventSupport { raw_midi: !self.midi_map.is_empty(), note_expression: true }
     }
 
     fn activate(&mut self, config: AudioConfig) -> Result<Box<dyn AudioProcessor>, HostError> {
@@ -329,14 +325,13 @@ impl PluginInstance for Vst3PluginInstance {
                 .controller
                 .as_ref()
                 .ok_or_else(|| HostError::Load("plugin has no edit controller".into()))?;
-            self.editor = Some(Vst3Editor::open(controller, "Nexus — Plugin", self.handler.calls())?);
+            self.editor =
+                Some(Vst3Editor::open(controller, "Nexus — Plugin", self.handler.calls())?);
             Ok(())
         }
         #[cfg(not(target_os = "macos"))]
         {
-            Err(HostError::Load(
-                "GUI editor embedding is not supported on this platform".into(),
-            ))
+            Err(HostError::Load("GUI editor embedding is not supported on this platform".into()))
         }
     }
 
@@ -358,9 +353,7 @@ impl PluginInstance for Vst3PluginInstance {
         #[cfg(not(target_os = "macos"))]
         {
             let _ = parent;
-            Err(HostError::Load(
-                "GUI editor embedding is not supported on this platform".into(),
-            ))
+            Err(HostError::Load("GUI editor embedding is not supported on this platform".into()))
         }
     }
 
@@ -410,13 +403,13 @@ impl PluginInstance for Vst3PluginInstance {
         let mut out = Vec::new();
         let list_count = unsafe { unit_info.getProgramListCount() };
         for list_idx in 0..list_count {
-            let mut list_info: vst3_sdk::Steinberg::Vst::ProgramListInfo = unsafe { std::mem::zeroed() };
+            let mut list_info: vst3_sdk::Steinberg::Vst::ProgramListInfo =
+                unsafe { std::mem::zeroed() };
             if unsafe { unit_info.getProgramListInfo(list_idx, &mut list_info) } == kResultOk {
                 for prog_idx in 0..list_info.programCount {
                     let mut name_buf: vst3_sdk::Steinberg::Vst::String128 = [0; 128];
-                    if unsafe {
-                        unit_info.getProgramName(list_info.id, prog_idx, &mut name_buf)
-                    } == kResultOk
+                    if unsafe { unit_info.getProgramName(list_info.id, prog_idx, &mut name_buf) }
+                        == kResultOk
                     {
                         let name = string_from_utf16(&name_buf);
                         out.push(crate::host::PresetInfo {
@@ -437,10 +430,9 @@ impl PluginInstance for Vst3PluginInstance {
         let found = if let Ok(idx) = target.parse::<u32>() {
             presets.iter().find(|p| p.index == idx)
         } else {
-            presets
-                .iter()
-                .find(|p| p.name.eq_ignore_ascii_case(target))
-                .or_else(|| presets.iter().find(|p| p.name.to_lowercase().contains(&target.to_lowercase())))
+            presets.iter().find(|p| p.name.eq_ignore_ascii_case(target)).or_else(|| {
+                presets.iter().find(|p| p.name.to_lowercase().contains(&target.to_lowercase()))
+            })
         };
 
         let Some(preset) = found else {
@@ -461,25 +453,19 @@ impl PluginInstance for Vst3PluginInstance {
         for i in 0..count {
             let mut info: vst3_sdk::Steinberg::Vst::ParameterInfo = unsafe { std::mem::zeroed() };
             if unsafe { controller.getParameterInfo(i, &mut info) } == kResultOk
-                && info.flags & vst3_sdk::Steinberg::Vst::ParameterInfo_::ParameterFlags_::kIsProgramChange != 0
+                && info.flags
+                    & vst3_sdk::Steinberg::Vst::ParameterInfo_::ParameterFlags_::kIsProgramChange
+                    != 0
             {
                 prog_param_id = Some(info.id);
                 break;
             }
         }
 
-        let param_id = prog_param_id.ok_or_else(|| {
-            HostError::Load("plugin has no program change parameter".into())
-        })?;
-        let total = presets
-            .iter()
-            .filter(|x| x.program_list_id == preset.program_list_id)
-            .count();
-        let norm = if total > 1 {
-            preset.index as f64 / (total - 1) as f64
-        } else {
-            0.0
-        };
+        let param_id = prog_param_id
+            .ok_or_else(|| HostError::Load("plugin has no program change parameter".into()))?;
+        let total = presets.iter().filter(|x| x.program_list_id == preset.program_list_id).count();
+        let norm = if total > 1 { preset.index as f64 / (total - 1) as f64 } else { 0.0 };
 
         unsafe { controller.setParamNormalized(param_id, norm) };
         Ok(())
@@ -715,4 +701,3 @@ pub fn query_midi_mapping(
 
     map
 }
-

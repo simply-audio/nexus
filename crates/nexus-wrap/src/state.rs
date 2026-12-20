@@ -3,10 +3,10 @@
 //! Preserves the inner plugin's full state blob along with wrapper metadata
 //! across DAW project saves and restores.
 
-use std::io::{Read, Write};
 use clack_plugin::plugin::PluginError;
 use clack_plugin::stream::{InputStream, OutputStream};
 use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
 
 /// The state envelope saved into the DAW project chunk.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -32,13 +32,7 @@ impl WrapStateEnvelope {
         name: Option<String>,
         inner_state: Vec<u8>,
     ) -> Self {
-        Self {
-            version: Self::CURRENT_VERSION,
-            plugin_id,
-            format,
-            name,
-            inner_state,
-        }
+        Self { version: Self::CURRENT_VERSION, plugin_id, format, name, inner_state }
     }
 
     /// Serialize this envelope to a CLAP output stream.

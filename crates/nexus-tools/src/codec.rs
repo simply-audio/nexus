@@ -27,7 +27,11 @@ pub trait StateCodec: Send + Sync {
     /// can't interpret appear as binary-leaf descriptions, not silence.
     fn decode(&self, plugin: Option<&PluginDescriptor>, blob: &[u8]) -> Result<Value, ToolError>;
     /// Document → blob. `None` = decode-only codec.
-    fn encode(&self, plugin: Option<&PluginDescriptor>, doc: &Value) -> Option<Result<Vec<u8>, ToolError>>;
+    fn encode(
+        &self,
+        plugin: Option<&PluginDescriptor>,
+        doc: &Value,
+    ) -> Option<Result<Vec<u8>, ToolError>>;
 
     fn encode_capable(&self) -> bool {
         self.encode(None, &Value::Null).is_some()
@@ -149,10 +153,15 @@ pub fn apply_edits(doc: &mut Value, edits: &[StateEdit]) -> Result<(), ToolError
     Ok(())
 }
 
-fn parse_index(token: &str, path: &str, len: usize, allow_append: bool) -> Result<usize, ToolError> {
-    let index: usize = token
-        .parse()
-        .map_err(|_| ToolError::invalid_input(format!("path {path:?}: {token:?} is not an array index")))?;
+fn parse_index(
+    token: &str,
+    path: &str,
+    len: usize,
+    allow_append: bool,
+) -> Result<usize, ToolError> {
+    let index: usize = token.parse().map_err(|_| {
+        ToolError::invalid_input(format!("path {path:?}: {token:?} is not an array index"))
+    })?;
     let out_of_bounds = if allow_append { index > len } else { index >= len };
     if out_of_bounds {
         return Err(ToolError::not_found(format!(
@@ -178,8 +187,12 @@ pub fn type_name(value: &Value) -> &'static str {
 /// drill in.
 pub fn prune(value: &Value, depth: u32) -> Value {
     match value {
-        Value::Object(map) if depth == 0 => Value::String(format!("{{…}} object, {} keys", map.len())),
-        Value::Array(items) if depth == 0 => Value::String(format!("[…] array, {} items", items.len())),
+        Value::Object(map) if depth == 0 => {
+            Value::String(format!("{{…}} object, {} keys", map.len()))
+        }
+        Value::Array(items) if depth == 0 => {
+            Value::String(format!("[…] array, {} items", items.len()))
+        }
         Value::Object(map) => {
             Value::Object(map.iter().map(|(k, v)| (k.clone(), prune(v, depth - 1))).collect())
         }

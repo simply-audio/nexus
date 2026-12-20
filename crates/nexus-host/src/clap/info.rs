@@ -26,10 +26,7 @@ pub fn voice_info(instance: &mut PluginInstance<NexusHost>) -> Option<VoiceInfo>
     let mut handle = instance.plugin_handle();
     let voice_info = handle.get_extension::<PluginVoiceInfo>()?;
     let info = voice_info.get(&mut handle)?;
-    Some(VoiceInfo {
-        voice_count: info.voice_count,
-        voice_capacity: info.voice_capacity,
-    })
+    Some(VoiceInfo { voice_count: info.voice_count, voice_capacity: info.voice_capacity })
 }
 
 #[cfg(test)]

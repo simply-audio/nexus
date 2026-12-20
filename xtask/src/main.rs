@@ -237,13 +237,12 @@ fn discover_plugins(project_root: &Path, only: Option<&str>) -> anyhow::Result<V
         };
 
         let get_str = |key: &str| -> anyhow::Result<String> {
-            bundle
-                .get(key)
-                .and_then(|v| v.as_str())
-                .map(str::to_string)
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}: [package.metadata.bundle].{key} missing or non-string", pkg.name)
-                })
+            bundle.get(key).and_then(|v| v.as_str()).map(str::to_string).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "{}: [package.metadata.bundle].{key} missing or non-string",
+                    pkg.name
+                )
+            })
         };
 
         plugins.push(Plugin {
@@ -260,8 +259,12 @@ fn discover_plugins(project_root: &Path, only: Option<&str>) -> anyhow::Result<V
 
     if plugins.is_empty() {
         return Err(match only {
-            Some(name) => anyhow::anyhow!("no bundleable crate named '{name}' (does it have a cdylib target and [package.metadata.bundle]?)"),
-            None => anyhow::anyhow!("no bundleable crates found (none declare [package.metadata.bundle])"),
+            Some(name) => anyhow::anyhow!(
+                "no bundleable crate named '{name}' (does it have a cdylib target and [package.metadata.bundle]?)"
+            ),
+            None => anyhow::anyhow!(
+                "no bundleable crates found (none declare [package.metadata.bundle])"
+            ),
         });
     }
     Ok(plugins)
@@ -436,10 +439,7 @@ fn write_macos_bundle(
     fs::write(contents.join("Info.plist"), info_plist_xml(info, bundle_id))?;
     fs::write(contents.join("PkgInfo"), "BNDL????")?;
 
-    match Command::new("codesign")
-        .args(["-s", "-", bundle_path.to_str().unwrap()])
-        .status()
-    {
+    match Command::new("codesign").args(["-s", "-", bundle_path.to_str().unwrap()]).status() {
         Ok(s) if !s.success() => println!("Warning: codesign returned non-zero"),
         Err(_) => println!("Warning: codesign not available, bundle not signed"),
         _ => {}
@@ -480,20 +480,12 @@ fn info_plist_xml(info: &BundleInfo, bundle_id: &str) -> String {
 }
 
 fn fix_dylib_paths(dylib_path: &Path, original_dylib: &Path) {
-    let new_id = format!(
-        "@loader_path/{}",
-        dylib_path.file_name().unwrap().to_str().unwrap()
-    );
+    let new_id = format!("@loader_path/{}", dylib_path.file_name().unwrap().to_str().unwrap());
     let _ = Command::new("install_name_tool")
         .args(["-id", &new_id, dylib_path.to_str().unwrap()])
         .status();
     let _ = Command::new("install_name_tool")
-        .args([
-            "-change",
-            original_dylib.to_str().unwrap(),
-            &new_id,
-            dylib_path.to_str().unwrap(),
-        ])
+        .args(["-change", original_dylib.to_str().unwrap(), &new_id, dylib_path.to_str().unwrap()])
         .status();
 }
 
@@ -524,7 +516,12 @@ fn install(opts: &SelectOpts) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn install_artifact(src: &Path, dest_dir: &Path, bundle_name: &str, kind: &str) -> anyhow::Result<()> {
+fn install_artifact(
+    src: &Path,
+    dest_dir: &Path,
+    bundle_name: &str,
+    kind: &str,
+) -> anyhow::Result<()> {
     if !src.exists() {
         return Err(anyhow::anyhow!(
             "{kind} bundle not found at {src:?}. Run `cargo bundle` first."

@@ -21,9 +21,5 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
-        "Nexus",
-        options,
-        Box::new(|cc| Ok(Box::new(NexusApp::new(cc)))),
-    )
+    eframe::run_native("Nexus", options, Box::new(|cc| Ok(Box::new(NexusApp::new(cc)))))
 }

@@ -7,14 +7,17 @@
 use std::fs;
 
 use nexus_host::discovery::catalog::{PluginCatalog, PluginRef};
-use nexus_host::host::{AudioConfig, AudioProcessor, Host, HostError, ParamInfo, PluginDescriptor, PluginFormat, PluginInstance, PresetInfo, VoiceInfo};
+use nexus_host::host::{
+    AudioConfig, AudioProcessor, Host, HostError, ParamInfo, PluginDescriptor, PluginFormat,
+    PluginInstance, PresetInfo, VoiceInfo,
+};
 use nexus_host::preset::Preset;
 use nexus_host::render::render_offline;
-use nexus_tools::render::{render_error, render_options, render_response};
+use nexus_tools::ToolError;
 use nexus_tools::bridge::{HostSession, MainThreadHost};
+use nexus_tools::render::{render_error, render_options, render_response};
 use nexus_tools::service::sha256_hex;
 use nexus_tools::types::*;
-use nexus_tools::ToolError;
 
 fn format_name(format: PluginFormat) -> String {
     match format {
@@ -144,7 +147,10 @@ impl MainThreadHost for InnerPluginState {
                 Some(query_str) => {
                     p.descriptor.id.to_lowercase().contains(query_str)
                         || p.display_name().to_lowercase().contains(query_str)
-                        || p.descriptor.vendor.as_deref().is_some_and(|v| v.to_lowercase().contains(query_str))
+                        || p.descriptor
+                            .vendor
+                            .as_deref()
+                            .is_some_and(|v| v.to_lowercase().contains(query_str))
                 }
                 None => true,
             };
@@ -173,12 +179,20 @@ impl MainThreadHost for InnerPluginState {
             .iter()
             .find(|p| p.descriptor.id == target)
             .or_else(|| plugins.iter().find(|p| p.display_name().eq_ignore_ascii_case(target)))
-            .or_else(|| plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower)))
-            .or_else(|| plugins.iter().find(|p| p.display_name().to_lowercase().contains(&target_lower)))
+            .or_else(|| {
+                plugins.iter().find(|p| p.descriptor.id.to_lowercase().contains(&target_lower))
+            })
+            .or_else(|| {
+                plugins.iter().find(|p| p.display_name().to_lowercase().contains(&target_lower))
+            })
             .cloned();
 
         let plugin_ref = found.ok_or_else(|| {
-            ToolError::not_found(format!("plugin {:?} not found in catalog ({} available)", target, plugins.len()))
+            ToolError::not_found(format!(
+                "plugin {:?} not found in catalog ({} available)",
+                target,
+                plugins.len()
+            ))
         })?;
 
         // Deactivate previous instance if any
@@ -186,7 +200,10 @@ impl MainThreadHost for InnerPluginState {
             prev.deactivate();
         }
 
-        let instance = self.host.load(&plugin_ref).map_err(|e| ToolError::plugin(format!("load plugin: {e}")))?;
+        let instance = self
+            .host
+            .load(&plugin_ref)
+            .map_err(|e| ToolError::plugin(format!("load plugin: {e}")))?;
 
         let loaded = LoadedPlugin {
             plugin_id: plugin_ref.descriptor.id.clone(),
@@ -200,7 +217,10 @@ impl MainThreadHost for InnerPluginState {
         Ok(loaded)
     }
 
-    fn list_presets(&mut self, _plugin_id_filter: Option<&str>) -> Result<Vec<PresetItem>, ToolError> {
+    fn list_presets(
+        &mut self,
+        _plugin_id_filter: Option<&str>,
+    ) -> Result<Vec<PresetItem>, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let raw = instance.presets();
         Ok(raw
@@ -237,14 +257,14 @@ impl MainThreadHost for InnerPluginState {
             (preset_name_or_index.to_string(), idx)
         };
 
-        Ok(LoadPresetResponse {
-            name,
-            index,
-            loaded: true,
-        })
+        Ok(LoadPresetResponse { name, index, loaded: true })
     }
 
-    fn save_preset(&mut self, name: &str, _description: Option<&str>) -> Result<SavePresetResponse, ToolError> {
+    fn save_preset(
+        &mut self,
+        name: &str,
+        _description: Option<&str>,
+    ) -> Result<SavePresetResponse, ToolError> {
         let instance = self.instance.as_mut().ok_or_else(ToolError::no_plugin)?;
         let loaded = self.loaded.as_ref().ok_or_else(ToolError::no_plugin)?;
 
@@ -280,11 +300,11 @@ impl MainThreadHost for InnerPluginState {
         let q = query.map(|s| s.to_lowercase());
         let filtered: Vec<_> = all_params
             .into_iter()
-            .filter(|p| {
-                match &q {
-                    Some(qs) => p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs),
-                    None => true,
+            .filter(|p| match &q {
+                Some(qs) => {
+                    p.name.to_lowercase().contains(qs) || p.module.to_lowercase().contains(qs)
                 }
+                None => true,
             })
             .collect();
 
@@ -366,14 +386,13 @@ impl MainThreadHost for InnerPluginState {
             out_text = instance.param_value_to_text(id, v);
         }
 
-        Ok(ConvertParamValueResponse {
-            id,
-            value: out_val,
-            display_text: out_text,
-        })
+        Ok(ConvertParamValueResponse { id, value: out_val, display_text: out_text })
     }
 
-    fn play(&mut self, fugue: &nexus_host::fugue::CompositeFugue) -> Result<PlayResponse, ToolError> {
+    fn play(
+        &mut self,
+        fugue: &nexus_host::fugue::CompositeFugue,
+    ) -> Result<PlayResponse, ToolError> {
         let compiled = fugue.compile();
         Ok(PlayResponse {
             queued: true,
@@ -390,8 +409,13 @@ impl MainThreadHost for InnerPluginState {
         // touches the live audio callback. This — and only this — is what
         // differs between the hosts; everything either side of `render_offline`
         // is `nexus_tools::render`.
-        let state = live_instance.save_state().map_err(|e| ToolError::plugin(format!("save_state: {e}")))?;
-        let mut clone = self.host.load(plugin_ref).map_err(|e| ToolError::plugin(format!("clone plugin instance: {e}")))?;
+        let state = live_instance
+            .save_state()
+            .map_err(|e| ToolError::plugin(format!("save_state: {e}")))?;
+        let mut clone = self
+            .host
+            .load(plugin_ref)
+            .map_err(|e| ToolError::plugin(format!("clone plugin instance: {e}")))?;
         let _ = clone.load_state(&state);
 
         let opts = render_options(req);

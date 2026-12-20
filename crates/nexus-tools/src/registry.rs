@@ -189,13 +189,22 @@ mod tests {
         async fn set_state(&self, _req: SetStateRequest) -> Result<StateBlobInfo, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn snapshot_state(&self, _req: SnapshotStateRequest) -> Result<SnapshotInfo, ToolError> {
+        async fn snapshot_state(
+            &self,
+            _req: SnapshotStateRequest,
+        ) -> Result<SnapshotInfo, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn restore_snapshot(&self, _req: RestoreSnapshotRequest) -> Result<RestoreResult, ToolError> {
+        async fn restore_snapshot(
+            &self,
+            _req: RestoreSnapshotRequest,
+        ) -> Result<RestoreResult, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn list_snapshots(&self, _req: ListSnapshotsRequest) -> Result<SnapshotList, ToolError> {
+        async fn list_snapshots(
+            &self,
+            _req: ListSnapshotsRequest,
+        ) -> Result<SnapshotList, ToolError> {
             Ok(SnapshotList { snapshots: vec![] })
         }
         async fn diff_state(&self, _req: DiffStateRequest) -> Result<StateDiff, ToolError> {
@@ -204,22 +213,40 @@ mod tests {
         async fn list_codecs(&self, _req: ListCodecsRequest) -> Result<CodecList, ToolError> {
             Ok(CodecList { codecs: vec![] })
         }
-        async fn list_plugins(&self, _req: ListPluginsRequest) -> Result<ListPluginsResponse, ToolError> {
+        async fn list_plugins(
+            &self,
+            _req: ListPluginsRequest,
+        ) -> Result<ListPluginsResponse, ToolError> {
             Ok(ListPluginsResponse { plugins: vec![] })
         }
-        async fn load_plugin(&self, _req: LoadPluginRequest) -> Result<LoadPluginResponse, ToolError> {
+        async fn load_plugin(
+            &self,
+            _req: LoadPluginRequest,
+        ) -> Result<LoadPluginResponse, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn list_presets(&self, _req: ListPresetsRequest) -> Result<ListPresetsResponse, ToolError> {
+        async fn list_presets(
+            &self,
+            _req: ListPresetsRequest,
+        ) -> Result<ListPresetsResponse, ToolError> {
             Ok(ListPresetsResponse { presets: vec![] })
         }
-        async fn load_preset(&self, _req: LoadPresetRequest) -> Result<LoadPresetResponse, ToolError> {
+        async fn load_preset(
+            &self,
+            _req: LoadPresetRequest,
+        ) -> Result<LoadPresetResponse, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn save_preset(&self, _req: SavePresetRequest) -> Result<SavePresetResponse, ToolError> {
+        async fn save_preset(
+            &self,
+            _req: SavePresetRequest,
+        ) -> Result<SavePresetResponse, ToolError> {
             Err(ToolError::no_plugin())
         }
-        async fn list_params(&self, _req: ListParamsRequest) -> Result<ListParamsResponse, ToolError> {
+        async fn list_params(
+            &self,
+            _req: ListParamsRequest,
+        ) -> Result<ListParamsResponse, ToolError> {
             Ok(ListParamsResponse { total: 0, offset: 0, params: vec![] })
         }
         async fn get_params(&self, _req: GetParamsRequest) -> Result<GetParamsResponse, ToolError> {
@@ -228,13 +255,19 @@ mod tests {
         async fn set_params(&self, _req: SetParamsRequest) -> Result<SetParamsResponse, ToolError> {
             Ok(SetParamsResponse { updated: vec![] })
         }
-        async fn convert_param_value(&self, req: ConvertParamValueRequest) -> Result<ConvertParamValueResponse, ToolError> {
+        async fn convert_param_value(
+            &self,
+            req: ConvertParamValueRequest,
+        ) -> Result<ConvertParamValueResponse, ToolError> {
             Ok(ConvertParamValueResponse { id: req.id, value: req.value, display_text: req.text })
         }
         async fn play(&self, _req: PlayRequest) -> Result<PlayResponse, ToolError> {
             Ok(PlayResponse { queued: true, duration_beats: 4.0, total_events: 0 })
         }
-        async fn render_audio(&self, _req: RenderAudioRequest) -> Result<RenderAudioResponse, ToolError> {
+        async fn render_audio(
+            &self,
+            _req: RenderAudioRequest,
+        ) -> Result<RenderAudioResponse, ToolError> {
             Err(ToolError::no_plugin())
         }
     }

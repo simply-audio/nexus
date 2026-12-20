@@ -194,7 +194,9 @@ impl Shared {
     /// The [`notify`] action a host event asks for, if it sets `NOTIFY`.
     fn notify_of(event: &UnknownEvent) -> Option<f64> {
         match event.as_core_event()? {
-            CoreEventSpace::ParamValue(e) if e.param_id()?.get() == param::NOTIFY => Some(e.value()),
+            CoreEventSpace::ParamValue(e) if e.param_id()?.get() == param::NOTIFY => {
+                Some(e.value())
+            }
             _ => None,
         }
     }
@@ -206,12 +208,18 @@ impl Shared {
             let volume = param::VOLUME.into();
             let _ = output.try_push(ParamGestureBeginEvent::new(0, volume));
             for (t, value) in notify::EDIT_VALUES.into_iter().enumerate() {
-                let event =
-                    ParamValueEvent::new(t as u32 + 1, volume, Pckn::match_all(), value, Cookie::empty());
+                let event = ParamValueEvent::new(
+                    t as u32 + 1,
+                    volume,
+                    Pckn::match_all(),
+                    value,
+                    Cookie::empty(),
+                );
                 let _ = output.try_push(event);
                 self.set(param::VOLUME, value);
             }
-            let _ = output.try_push(ParamGestureEndEvent::new(notify::EDIT_VALUES.len() as u32 + 1, volume));
+            let _ = output
+                .try_push(ParamGestureEndEvent::new(notify::EDIT_VALUES.len() as u32 + 1, volume));
         }
         if self.flush_output.swap(false, Ordering::AcqRel) {
             let value = self.get(param::VOLUME).unwrap_or(1.0);
@@ -461,7 +469,10 @@ impl PluginMainThreadParams for MainThread<'_> {
                 }
                 Some(notify::RESCAN) => {
                     if let Some(params) = self.shared.host_params {
-                        params.rescan(&mut self.host, ParamRescanFlags::VALUES | ParamRescanFlags::TEXT);
+                        params.rescan(
+                            &mut self.host,
+                            ParamRescanFlags::VALUES | ParamRescanFlags::TEXT,
+                        );
                     }
                 }
                 Some(notify::FLUSH) => {

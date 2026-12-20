@@ -5,11 +5,11 @@
 //! moment the plugin pushes it, with no event buffer in between: on the audio
 //! thread it writes into the preallocated notice ring and never allocates.
 
-use clack_host::events::io::{OutputEventBuffer, TryPushError};
+use clack_host::events::UnknownEvent;
 use clack_host::events::event_types::{
     ParamGestureBeginEvent, ParamGestureEndEvent, ParamValueEvent,
 };
-use clack_host::events::UnknownEvent;
+use clack_host::events::io::{OutputEventBuffer, TryPushError};
 
 use crate::notice::{Notice, NoticeSink};
 

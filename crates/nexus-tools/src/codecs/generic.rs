@@ -46,7 +46,11 @@ impl StateCodec for GenericCodec {
         Ok(sniff(blob, MAX_DEPTH))
     }
 
-    fn encode(&self, _plugin: Option<&PluginDescriptor>, _doc: &Value) -> Option<Result<Vec<u8>, ToolError>> {
+    fn encode(
+        &self,
+        _plugin: Option<&PluginDescriptor>,
+        _doc: &Value,
+    ) -> Option<Result<Vec<u8>, ToolError>> {
         None
     }
 }
@@ -142,7 +146,8 @@ fn try_vst3_preset(data: &[u8], depth: u32) -> Option<Value> {
             "note": "chunk list offset invalid — parsed header only",
         }));
     }
-    let count = u32::from_le_bytes(data[list_offset + 4..list_offset + 8].try_into().ok()?) as usize;
+    let count =
+        u32::from_le_bytes(data[list_offset + 4..list_offset + 8].try_into().ok()?) as usize;
     let mut entries = Vec::new();
     let mut cursor = list_offset + 8;
     for _ in 0..count.min(16) {
@@ -213,7 +218,8 @@ fn try_json(data: &[u8]) -> Option<Value> {
 fn try_xml(data: &[u8]) -> Option<Value> {
     let text = std::str::from_utf8(data).ok()?;
     let trimmed = text.trim_start();
-    let looks_xml = trimmed.starts_with("<?xml") || (trimmed.starts_with('<') && looks_tagish(trimmed));
+    let looks_xml =
+        trimmed.starts_with("<?xml") || (trimmed.starts_with('<') && looks_tagish(trimmed));
     if !looks_xml {
         return None;
     }
@@ -354,7 +360,8 @@ fn printable_ratio(data: &[u8]) -> f64 {
     if data.is_empty() {
         return 0.0;
     }
-    let printable = data.iter().filter(|&&b| (0x20..0x7f).contains(&b) || b == b'\n' || b == b'\t').count();
+    let printable =
+        data.iter().filter(|&&b| (0x20..0x7f).contains(&b) || b == b'\n' || b == b'\t').count();
     printable as f64 / data.len() as f64
 }
 
@@ -429,7 +436,8 @@ mod tests {
 
     #[test]
     fn xml_reports_root_and_tag_histogram() {
-        let region = sniff(b"<?xml version=\"1.0\"?><Preset><Param id=\"a\"/><Param id=\"b\"/></Preset>", 4);
+        let region =
+            sniff(b"<?xml version=\"1.0\"?><Preset><Param id=\"a\"/><Param id=\"b\"/></Preset>", 4);
         assert_eq!(region["kind"], "xml");
         assert_eq!(region["root_tag"], "Preset");
         assert_eq!(region["tag_counts"]["Param"], 2);

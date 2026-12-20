@@ -7,7 +7,7 @@
 //! - `ModuleEntry(void* sharedLibraryHandle)` -> `bool` (optional init)
 //! - `ModuleExit()` -> `bool` (optional cleanup)
 
-use std::ffi::{c_char, c_int, c_void, CString};
+use std::ffi::{CString, c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
 
 use vst3_sdk::ComPtr;
@@ -84,7 +84,10 @@ fn find_so_binary(path: &Path) -> Result<PathBuf, HostError> {
         if let Ok(entries) = std::fs::read_dir(&arch_dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
-                if p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("so")) {
+                if p.extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("so"))
+                {
                     return Ok(p);
                 }
             }
@@ -95,24 +98,24 @@ fn find_so_binary(path: &Path) -> Result<PathBuf, HostError> {
     if let Ok(entries) = std::fs::read_dir(path) {
         for entry in entries.flatten() {
             let p = entry.path();
-            if p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("so")) {
+            if p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("so"))
+            {
                 return Ok(p);
             }
         }
     }
 
-    Err(HostError::Load(format!(
-        "{}: no .so binary found in VST3 bundle",
-        path.display()
-    )))
+    Err(HostError::Load(format!("{}: no .so binary found in VST3 bundle", path.display())))
 }
 
 /// Load the `.vst3` binary and read its `GetPluginFactory` without running `ModuleEntry`.
 pub fn load(path: &Path) -> Result<(Box<dyn LoadedModule>, ComPtr<IPluginFactory>), HostError> {
     let so_path = find_so_binary(path)?;
-    let c_path = CString::new(so_path.to_str().ok_or_else(|| {
-        HostError::Load(format!("{}: non-UTF-8 path", so_path.display()))
-    })?)
+    let c_path = CString::new(
+        so_path
+            .to_str()
+            .ok_or_else(|| HostError::Load(format!("{}: non-UTF-8 path", so_path.display())))?,
+    )
     .map_err(|e| HostError::Load(format!("invalid path CString: {e}")))?;
 
     let handle = unsafe { dlopen(c_path.as_ptr(), RTLD_NOW | RTLD_LOCAL) };
@@ -132,17 +135,19 @@ pub fn load(path: &Path) -> Result<(Box<dyn LoadedModule>, ComPtr<IPluginFactory
     let get_factory = unsafe { dlsym(handle, symbol.as_ptr()) };
     if get_factory.is_null() {
         unsafe { dlclose(handle) };
-        return Err(HostError::Load(format!("{}: no GetPluginFactory entry point", so_path.display())));
+        return Err(HostError::Load(format!(
+            "{}: no GetPluginFactory entry point",
+            so_path.display()
+        )));
     }
 
     let factory_fn: unsafe extern "C" fn() -> *mut IPluginFactory =
         unsafe { std::mem::transmute(get_factory) };
     let raw = unsafe { factory_fn() };
-    let factory = unsafe { ComPtr::from_raw(raw) }
-        .ok_or_else(|| {
-            unsafe { dlclose(handle) };
-            HostError::Load("VST3 returned a null plugin factory".into())
-        })?;
+    let factory = unsafe { ComPtr::from_raw(raw) }.ok_or_else(|| {
+        unsafe { dlclose(handle) };
+        HostError::Load("VST3 returned a null plugin factory".into())
+    })?;
 
     let module = LinuxModule { handle };
     Ok((Box::new(module), factory))

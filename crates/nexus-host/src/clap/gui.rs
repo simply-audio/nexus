@@ -6,7 +6,9 @@
 //! (the plugin opens its own window) when embedded isn't supported, or parents
 //! it into a view the host owns ([`ClapEditor::open_in`]).
 
-use clack_extensions::gui::{GuiApiType, GuiConfiguration, GuiSize, PluginGui, Window as ClapWindow};
+use clack_extensions::gui::{
+    GuiApiType, GuiConfiguration, GuiSize, PluginGui, Window as ClapWindow,
+};
 use clack_host::prelude::*;
 use raw_window_handle::RawWindowHandle;
 
@@ -34,7 +36,9 @@ fn size_of(size: GuiSize) -> EditorSize {
     EditorSize { width: size.width, height: size.height }
 }
 
-fn embedded(handle: &mut PluginMainThreadHandle) -> Result<(PluginGui, GuiConfiguration<'static>), HostError> {
+fn embedded(
+    handle: &mut PluginMainThreadHandle,
+) -> Result<(PluginGui, GuiConfiguration<'static>), HostError> {
     let gui = handle
         .get_extension::<PluginGui>()
         .ok_or_else(|| HostError::Load("plugin has no GUI".into()))?;
@@ -44,7 +48,11 @@ fn embedded(handle: &mut PluginMainThreadHandle) -> Result<(PluginGui, GuiConfig
 }
 
 /// Parent the created editor into `parent` and show it.
-fn attach(gui: &PluginGui, handle: &mut PluginMainThreadHandle, parent: RawWindowHandle) -> Result<(), HostError> {
+fn attach(
+    gui: &PluginGui,
+    handle: &mut PluginMainThreadHandle,
+    parent: RawWindowHandle,
+) -> Result<(), HostError> {
     let clap_window = ClapWindow::from_window_handle(parent)
         .ok_or_else(|| HostError::Load("unsupported window handle for CLAP".into()))?;
     // SAFETY: the caller keeps `parent` alive until the editor is destroyed.
@@ -70,8 +78,7 @@ impl ClapEditor {
             }
         }
 
-        gui.create(&mut handle, config)
-            .map_err(|e| HostError::Load(format!("gui create: {e}")))?;
+        gui.create(&mut handle, config).map_err(|e| HostError::Load(format!("gui create: {e}")))?;
 
         if config.is_floating {
             gui.suggest_title(&mut handle, c"Nexus");
@@ -110,8 +117,7 @@ impl ClapEditor {
         if !gui.is_api_supported(&mut handle, config) {
             return Err(HostError::Load("plugin GUI cannot be embedded (floating only)".into()));
         }
-        gui.create(&mut handle, config)
-            .map_err(|e| HostError::Load(format!("gui create: {e}")))?;
+        gui.create(&mut handle, config).map_err(|e| HostError::Load(format!("gui create: {e}")))?;
         if let Err(e) = attach(&gui, &mut handle, parent) {
             gui.destroy(&mut handle);
             return Err(e);

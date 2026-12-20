@@ -57,9 +57,6 @@ fn probes_installed_vst3() {
             }
         }
     }
-    println!(
-        "\n{} bundles: {ok} probed, {empty} empty, {failed} failed",
-        bundles.len()
-    );
+    println!("\n{} bundles: {ok} probed, {empty} empty, {failed} failed", bundles.len());
     assert!(ok > 0, "expected at least one VST3 to probe successfully");
 }

@@ -72,9 +72,7 @@ fn scan_dir(dir: &Path, format: PluginFormat, depth: usize, out: &mut Vec<PathBu
 
 /// Case-insensitive check that `path`'s final component ends in `.{ext}`.
 fn has_extension(path: &Path, ext: &str) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case(ext))
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case(ext))
 }
 
 #[cfg(test)]
@@ -109,10 +107,8 @@ mod tests {
 
     /// Sorted file names of the matched bundles, for stable assertions.
     fn names(paths: &[PathBuf]) -> Vec<String> {
-        let mut v: Vec<String> = paths
-            .iter()
-            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
-            .collect();
+        let mut v: Vec<String> =
+            paths.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
         v.sort();
         v
     }

@@ -7,20 +7,20 @@
 
 use clack_host::events::Match;
 use clack_host::events::event_types::{
-    Midi2Event, MidiEvent, NoteChokeEvent, NoteExpressionEvent, NoteExpressionType, NoteOffEvent, NoteOnEvent,
-    ParamGestureBeginEvent, ParamGestureEndEvent, ParamModEvent, ParamValueEvent, TransportEvent,
-    TransportFlags,
+    Midi2Event, MidiEvent, NoteChokeEvent, NoteExpressionEvent, NoteExpressionType, NoteOffEvent,
+    NoteOnEvent, ParamGestureBeginEvent, ParamGestureEndEvent, ParamModEvent, ParamValueEvent,
+    TransportEvent, TransportFlags,
 };
 use clack_host::events::{EventFlags, EventHeader};
-use clack_host::utils::BeatTime;
 use clack_host::prelude::*;
+use clack_host::utils::BeatTime;
 use clack_host::utils::Cookie;
 
 use crate::clap::host::{AudioThread, NexusHost};
 use crate::clap::output::NoticeWriter;
-use crate::notice::NoticeSender;
 use crate::clap::ports::IoLayout;
 use crate::host::{AudioProcessor, HostError, ParamChange};
+use crate::notice::NoticeSender;
 use crate::process::{
     Event, NoteEventKind, NoteExpression, ProcessBlock, Transport, TransportClock,
 };
@@ -99,16 +99,10 @@ impl ClapAudioProcessor {
         notices: NoticeSender,
         sample_rate: f64,
     ) -> Self {
-        let input_backing = io
-            .input_ports
-            .iter()
-            .map(|&ch| vec![0.0; max_frames * ch as usize])
-            .collect();
-        let output_backing = io
-            .output_ports
-            .iter()
-            .map(|&ch| vec![0.0; max_frames * ch as usize])
-            .collect();
+        let input_backing =
+            io.input_ports.iter().map(|&ch| vec![0.0; max_frames * ch as usize]).collect();
+        let output_backing =
+            io.output_ports.iter().map(|&ch| vec![0.0; max_frames * ch as usize]).collect();
         let input_ports = AudioPorts::with_capacity(
             io.input_ports.iter().map(|&c| c as usize).sum(),
             io.input_ports.len(),
@@ -136,11 +130,7 @@ impl ClapAudioProcessor {
 
 /// Map a façade note-id (`-1` = unset) onto a clack note-id [`Match`].
 fn note_id_match(id: i32) -> Match<u32> {
-    if id < 0 {
-        Match::All
-    } else {
-        Match::Specific(id as u32)
-    }
+    if id < 0 { Match::All } else { Match::Specific(id as u32) }
 }
 
 impl AudioProcessor for ClapAudioProcessor {
@@ -198,14 +188,12 @@ impl AudioProcessor for ClapAudioProcessor {
         for ev in block.events.iter() {
             match &ev.event {
                 Event::Note { kind, note_id, channel, key, velocity, .. } => {
-                    let pckn = Pckn::new(
-                        note_port,
-                        *channel as u16,
-                        *key as u16,
-                        note_id_match(*note_id),
-                    );
+                    let pckn =
+                        Pckn::new(note_port, *channel as u16, *key as u16, note_id_match(*note_id));
                     match kind {
-                        NoteEventKind::On => events.push(&NoteOnEvent::new(ev.time, pckn, *velocity)),
+                        NoteEventKind::On => {
+                            events.push(&NoteOnEvent::new(ev.time, pckn, *velocity))
+                        }
                         NoteEventKind::Off => {
                             events.push(&NoteOffEvent::new(ev.time, pckn, *velocity))
                         }
@@ -218,12 +206,8 @@ impl AudioProcessor for ClapAudioProcessor {
                     // it modifies — an expression that names a different port
                     // matches no voice. The façade's own `port_index` is a host
                     // hint and the `Event::Note` arm above ignores it too.
-                    let pckn = Pckn::new(
-                        note_port,
-                        *channel as u16,
-                        *key as u16,
-                        note_id_match(*note_id),
-                    );
+                    let pckn =
+                        Pckn::new(note_port, *channel as u16, *key as u16, note_id_match(*note_id));
                     events.push(&NoteExpressionEvent::new(
                         ev.time,
                         pckn,
@@ -238,8 +222,13 @@ impl AudioProcessor for ClapAudioProcessor {
                     events.push(&Midi2Event::new(ev.time, *port_index, *data))
                 }
                 Event::ParamValue { param_id, note_id, port_index, channel, key, value } => {
-                    let port_m = if *port_index >= 0 { Match::Specific(*port_index as u16) } else { Match::All };
-                    let chan_m = if *channel >= 0 { Match::Specific(*channel as u16) } else { Match::All };
+                    let port_m = if *port_index >= 0 {
+                        Match::Specific(*port_index as u16)
+                    } else {
+                        Match::All
+                    };
+                    let chan_m =
+                        if *channel >= 0 { Match::Specific(*channel as u16) } else { Match::All };
                     let key_m = if *key >= 0 { Match::Specific(*key as u16) } else { Match::All };
                     let pckn = Pckn::new(port_m, chan_m, key_m, note_id_match(*note_id));
                     events.push(&ParamValueEvent::new(
@@ -251,8 +240,13 @@ impl AudioProcessor for ClapAudioProcessor {
                     ));
                 }
                 Event::ParamMod { param_id, note_id, port_index, channel, key, amount } => {
-                    let port_m = if *port_index >= 0 { Match::Specific(*port_index as u16) } else { Match::All };
-                    let chan_m = if *channel >= 0 { Match::Specific(*channel as u16) } else { Match::All };
+                    let port_m = if *port_index >= 0 {
+                        Match::Specific(*port_index as u16)
+                    } else {
+                        Match::All
+                    };
+                    let chan_m =
+                        if *channel >= 0 { Match::Specific(*channel as u16) } else { Match::All };
                     let key_m = if *key >= 0 { Match::Specific(*key as u16) } else { Match::All };
                     let pckn = Pckn::new(port_m, chan_m, key_m, note_id_match(*note_id));
                     events.push(&ParamModEvent::new(
@@ -297,10 +291,8 @@ impl AudioProcessor for ClapAudioProcessor {
             AudioPortBuffer {
                 latency: 0,
                 channels: AudioPortBufferType::f32_input_only(
-                    buf.chunks_exact_mut(max_frames).map(|c| InputChannel {
-                        buffer: &mut c[..frames],
-                        is_constant: false,
-                    }),
+                    buf.chunks_exact_mut(max_frames)
+                        .map(|c| InputChannel { buffer: &mut c[..frames], is_constant: false }),
                 ),
             }
         }));
@@ -327,8 +319,7 @@ impl AudioProcessor for ClapAudioProcessor {
         }
 
         // --- copy the main output port back into the façade's output ---
-        if let (Some(port_buf), Some(&channels)) =
-            (output_backing.first(), io.output_ports.first())
+        if let (Some(port_buf), Some(&channels)) = (output_backing.first(), io.output_ports.first())
         {
             for ch in 0..channels as usize {
                 if let Some(dst) = block.output.channel_mut(ch) {
@@ -379,12 +370,8 @@ mod tests {
             if blk == 0 {
                 events.push(0, Event::note_on(0, 69, 1.0));
             }
-            let mut block = ProcessBlock {
-                frames: max,
-                input: &input,
-                output: &mut output,
-                events: &events,
-            };
+            let mut block =
+                ProcessBlock { frames: max, input: &input, output: &mut output, events: &events };
             processor.process(&mut block);
             for ch in 0..output.channel_count() {
                 for &s in output.channel(ch).unwrap() {

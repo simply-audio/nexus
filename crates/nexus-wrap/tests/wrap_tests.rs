@@ -45,7 +45,6 @@ fn inner_plugin_state_params_empty_when_no_plugin() {
     assert_eq!(vals.unwrap_err().code, nexus_tools::ErrorCode::NoPlugin);
 }
 
-
 #[test]
 fn wrap_state_envelope_round_trip() {
     let raw_payload = vec![0xDE, 0xAD, 0xBE, 0xEF, 0x42, 0x00, 0xFF];

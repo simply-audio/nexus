@@ -344,10 +344,7 @@ pub struct ListPluginsRequest {
 
 impl Default for ListPluginsRequest {
     fn default() -> Self {
-        Self {
-            instance: default_instance(),
-            query: None,
-        }
+        Self { instance: default_instance(), query: None }
     }
 }
 
@@ -395,10 +392,7 @@ pub struct ListPresetsRequest {
 
 impl Default for ListPresetsRequest {
     fn default() -> Self {
-        Self {
-            instance: default_instance(),
-            plugin_id: None,
-        }
+        Self { instance: default_instance(), plugin_id: None }
     }
 }
 
@@ -468,12 +462,7 @@ pub struct ListParamsRequest {
 
 impl Default for ListParamsRequest {
     fn default() -> Self {
-        Self {
-            instance: default_instance(),
-            query: None,
-            offset: None,
-            limit: None,
-        }
+        Self { instance: default_instance(), query: None, offset: None, limit: None }
     }
 }
 
@@ -582,4 +571,3 @@ pub struct PlayResponse {
 // `output_format` is a closed enum, so an unrecognised spelling is rejected at
 // the tool boundary instead of silently returning inline audio.
 pub use nexus_host::fugue::{OutputFormat, RenderAudioRequest, RenderAudioResponse};
-

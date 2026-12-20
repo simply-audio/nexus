@@ -54,7 +54,8 @@ impl ServerHandler for NexusMcpHandler {
     ) -> Result<ListToolsResult, McpError> {
         let mut tools = Vec::new();
         for t in self.registry.tools() {
-            let schema_val = serde_json::to_value(&t.input_schema).unwrap_or(Value::Object(Default::default()));
+            let schema_val =
+                serde_json::to_value(&t.input_schema).unwrap_or(Value::Object(Default::default()));
             let schema_obj = match schema_val {
                 Value::Object(map) => map,
                 _ => Default::default(),
@@ -70,10 +71,7 @@ impl ServerHandler for NexusMcpHandler {
                 title: None,
             });
         }
-        Ok(ListToolsResult {
-            tools,
-            next_cursor: None,
-        })
+        Ok(ListToolsResult { tools, next_cursor: None })
     }
 
     async fn call_tool(
@@ -85,10 +83,8 @@ impl ServerHandler for NexusMcpHandler {
             return Err(McpError::invalid_params(format!("unknown tool: {}", request.name), None));
         };
 
-        let input_val = request
-            .arguments
-            .map(Value::Object)
-            .unwrap_or(Value::Object(Default::default()));
+        let input_val =
+            request.arguments.map(Value::Object).unwrap_or(Value::Object(Default::default()));
 
         match tool.invoke(input_val).await {
             Ok(val) => Ok(CallToolResult {
@@ -100,11 +96,7 @@ impl ServerHandler for NexusMcpHandler {
                 structured_content: None,
             }),
             Err(e) => Ok(CallToolResult {
-                content: vec![Content::text(format!(
-                    "Error {:?}: {}",
-                    e.code,
-                    e.message
-                ))],
+                content: vec![Content::text(format!("Error {:?}: {}", e.code, e.message))],
                 is_error: Some(true),
                 meta: None,
                 structured_content: None,
@@ -147,11 +139,10 @@ pub async fn serve_http(registry: Arc<ToolRegistry>, port: u16) -> std::io::Resu
 
     match (v4, v6) {
         (Ok(v4), Ok(v6)) => {
-            log::info!("nexus-mcp: serving MCP at http://{v4_addr}{MCP_PATH} and [::1]:{port}{MCP_PATH}");
-            let _ = tokio::join!(
-                axum::serve(v4, app.clone()),
-                axum::serve(v6, app)
+            log::info!(
+                "nexus-mcp: serving MCP at http://{v4_addr}{MCP_PATH} and [::1]:{port}{MCP_PATH}"
             );
+            let _ = tokio::join!(axum::serve(v4, app.clone()), axum::serve(v6, app));
         }
         (Ok(v4), Err(e)) => {
             log::warn!("nexus-mcp: [::1]:{port} bind failed ({e}); serving IPv4 only");
@@ -170,7 +161,9 @@ pub async fn serve_http(registry: Arc<ToolRegistry>, port: u16) -> std::io::Resu
     Ok(())
 }
 
-pub async fn serve_stdio(registry: Arc<ToolRegistry>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub async fn serve_stdio(
+    registry: Arc<ToolRegistry>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let handler = NexusMcpHandler::new(registry);
     let transport = rmcp::transport::io::stdio();
     let running = handler.serve(transport).await?;

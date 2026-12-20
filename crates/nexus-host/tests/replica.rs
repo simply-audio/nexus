@@ -61,7 +61,11 @@ fn an_instance_moves_to_another_thread_for_its_editor_and_back() {
     {
         let size = main.on(|p| p.open_editor_in(fake_parent()).unwrap());
         assert_eq!(size.width, nexus_test_plugin::EDITOR_SIZE.0);
-        assert_eq!(main.on(|p| p.param_value(param::EDITOR)), Some(2.0), "created on main, not audio");
+        assert_eq!(
+            main.on(|p| p.param_value(param::EDITOR)),
+            Some(2.0),
+            "created on main, not audio"
+        );
     }
     let notices = main.on(|p| {
         p.set_param(param::NOTIFY, notify::EDIT).unwrap(); // the drag, through the editor's flush
@@ -103,7 +107,11 @@ fn an_instance_moves_to_another_thread_for_its_editor_and_back() {
     assert!((play(processor.as_mut(), &[set(param::VOLUME, 0.5)]) - 0.5).abs() < 1e-6);
     worker.on(|p| p.pump());
     assert_eq!(worker.on(|p| p.param_value(param::THREAD_ON_MAIN)), Some(2.0), "main, not audio");
-    assert_eq!(worker.on(|p| p.param_value(param::THREAD_IN_PROCESS)), Some(1.0), "audio, not main");
+    assert_eq!(
+        worker.on(|p| p.param_value(param::THREAD_IN_PROCESS)),
+        Some(1.0),
+        "audio, not main"
+    );
     assert_eq!(worker.on(|p| p.param_value(param::MISPLACED)), Some(0.0));
     processor.stop_processing();
     drop(processor);
@@ -115,7 +123,8 @@ fn an_in_process_plugin_replicates_too() {
     let worker = Owner::spawn("worker");
     let main = Owner::spawn("main");
     worker.run(|slot| {
-        let mut p = Host::new().load_clack::<nexus_test_plugin::Entry>(nexus_test_plugin::ID).unwrap();
+        let mut p =
+            Host::new().load_clack::<nexus_test_plugin::Entry>(nexus_test_plugin::ID).unwrap();
         p.set_param(param::VOLUME, 0.75).unwrap();
         *slot = Some(p);
     });
@@ -195,7 +204,11 @@ fn median(mut v: Vec<Duration>) -> Duration {
 /// Every writable parameter's value.
 fn values(p: &mut dyn PluginInstance) -> Vec<(u32, f64)> {
     let params = p.params();
-    params.iter().filter(|q| !q.is_readonly).filter_map(|q| Some((q.id, p.param_value(q.id)?))).collect()
+    params
+        .iter()
+        .filter(|q| !q.is_readonly)
+        .filter_map(|q| Some((q.id, p.param_value(q.id)?)))
+        .collect()
 }
 
 fn assert_values_eq(there: &[(u32, f64)], here: &[(u32, f64)], name: &str) {
@@ -240,18 +253,11 @@ fn a_cloned_replica_loads_after_a_failed_load() {
     std::fs::rename(&binary, &away).unwrap();
 
     let failed = main.run(move |_| replica.load().err().map(|e| e.to_string()));
-    assert!(
-        failed.is_some(),
-        "the load fails while the binary is missing"
-    );
+    assert!(failed.is_some(), "the load fails while the binary is missing");
 
     std::fs::rename(&away, &binary).unwrap();
     main.take(kept);
-    assert_eq!(
-        main.on(|p| p.param_value(param::VOLUME)),
-        Some(0.4),
-        "the clone carries the state"
-    );
+    assert_eq!(main.on(|p| p.param_value(param::VOLUME)), Some(0.4), "the clone carries the state");
     main.drop_instance();
     drop((worker, main));
     let _ = std::fs::remove_dir_all(&dir);

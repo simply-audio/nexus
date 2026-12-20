@@ -81,14 +81,15 @@ impl NexusApp {
         // Tools bridge: requests marshal onto this (main) thread; the waker
         // repaints so a request is serviced within a frame even when idle.
         let waker_ctx = cc.egui_ctx.clone();
-        let (tools_bridge, tools_rx) = nexus_tools::HostBridge::channel(std::sync::Arc::new(
-            move || waker_ctx.request_repaint(),
-        ));
+        let (tools_bridge, tools_rx) =
+            nexus_tools::HostBridge::channel(std::sync::Arc::new(move || {
+                waker_ctx.request_repaint()
+            }));
         let tools = std::sync::Arc::new(nexus_tools::ToolsService::new(tools_bridge));
 
         // The REST frontend (debug UI) over the tool registry.
         let registry = std::sync::Arc::new(nexus_tools::ToolRegistry::standard(
-            tools.clone() as std::sync::Arc<dyn nexus_tools::NexusTools>,
+            tools.clone() as std::sync::Arc<dyn nexus_tools::NexusTools>
         ));
         let rest_port = nexus_rest::port_from_env();
         nexus_rest::start_server(registry, rest_port);
@@ -470,11 +471,7 @@ impl eframe::App for NexusApp {
             }
         });
 
-        let device_change = if self.settings_open {
-            self.settings_dialog(ctx)
-        } else {
-            None
-        };
+        let device_change = if self.settings_open { self.settings_dialog(ctx) } else { None };
         let finder_choice = if self.finder_open { self.plugin_finder(ctx) } else { None };
 
         // Act on this frame's requests.

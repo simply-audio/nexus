@@ -22,8 +22,8 @@ pub struct MacOsEditorWindow {
 
 impl EditorWindow for MacOsEditorWindow {
     fn open(width: f64, height: f64, title: &str) -> Self {
-        let mtm = MainThreadMarker::new()
-            .expect("editor windows must be opened on the main thread");
+        let mtm =
+            MainThreadMarker::new().expect("editor windows must be opened on the main thread");
         let content_rect = NSRect::new(
             NSPoint::new(140.0, 140.0),
             NSSize::new(width.max(200.0), height.max(120.0)),

@@ -33,19 +33,32 @@ pub trait MainThreadHost {
     fn save_state(&mut self) -> Result<Vec<u8>, ToolError>;
     fn load_state(&mut self, data: &[u8]) -> Result<(), ToolError>;
 
-    fn list_plugins(&mut self, _query: Option<&str>) -> Result<Vec<crate::types::PluginItem>, ToolError> {
+    fn list_plugins(
+        &mut self,
+        _query: Option<&str>,
+    ) -> Result<Vec<crate::types::PluginItem>, ToolError> {
         Ok(Vec::new())
     }
     fn load_plugin(&mut self, _plugin: &str) -> Result<LoadedPlugin, ToolError> {
         Err(ToolError::not_found("load_plugin not implemented on host"))
     }
-    fn list_presets(&mut self, _plugin_id: Option<&str>) -> Result<Vec<crate::types::PresetItem>, ToolError> {
+    fn list_presets(
+        &mut self,
+        _plugin_id: Option<&str>,
+    ) -> Result<Vec<crate::types::PresetItem>, ToolError> {
         Ok(Vec::new())
     }
-    fn load_preset(&mut self, _preset: &str) -> Result<crate::types::LoadPresetResponse, ToolError> {
+    fn load_preset(
+        &mut self,
+        _preset: &str,
+    ) -> Result<crate::types::LoadPresetResponse, ToolError> {
         Err(ToolError::not_found("load_preset not implemented on host"))
     }
-    fn save_preset(&mut self, _name: &str, _description: Option<&str>) -> Result<crate::types::SavePresetResponse, ToolError> {
+    fn save_preset(
+        &mut self,
+        _name: &str,
+        _description: Option<&str>,
+    ) -> Result<crate::types::SavePresetResponse, ToolError> {
         Err(ToolError::internal("save_preset not implemented on host"))
     }
     fn list_params(
@@ -54,16 +67,15 @@ pub trait MainThreadHost {
         _offset: Option<usize>,
         _limit: Option<usize>,
     ) -> Result<crate::types::ListParamsResponse, ToolError> {
-        Ok(crate::types::ListParamsResponse {
-            total: 0,
-            offset: 0,
-            params: Vec::new(),
-        })
+        Ok(crate::types::ListParamsResponse { total: 0, offset: 0, params: Vec::new() })
     }
     fn get_params(&mut self, _ids: &[u32]) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
         Ok(Vec::new())
     }
-    fn set_params(&mut self, _params: &[crate::types::SetParamItem]) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
+    fn set_params(
+        &mut self,
+        _params: &[crate::types::SetParamItem],
+    ) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
         Ok(Vec::new())
     }
     fn convert_param_value(
@@ -72,20 +84,18 @@ pub trait MainThreadHost {
         _value: Option<f64>,
         _text: Option<&str>,
     ) -> Result<crate::types::ConvertParamValueResponse, ToolError> {
-        Ok(crate::types::ConvertParamValueResponse {
-            id,
-            value: None,
-            display_text: None,
-        })
+        Ok(crate::types::ConvertParamValueResponse { id, value: None, display_text: None })
     }
-    fn play(&mut self, _fugue: &nexus_host::fugue::CompositeFugue) -> Result<crate::types::PlayResponse, ToolError> {
-        Ok(crate::types::PlayResponse {
-            queued: true,
-            duration_beats: 4.0,
-            total_events: 0,
-        })
+    fn play(
+        &mut self,
+        _fugue: &nexus_host::fugue::CompositeFugue,
+    ) -> Result<crate::types::PlayResponse, ToolError> {
+        Ok(crate::types::PlayResponse { queued: true, duration_beats: 4.0, total_events: 0 })
     }
-    fn render_audio(&mut self, _req: &crate::types::RenderAudioRequest) -> Result<crate::types::RenderAudioResponse, ToolError> {
+    fn render_audio(
+        &mut self,
+        _req: &crate::types::RenderAudioRequest,
+    ) -> Result<crate::types::RenderAudioResponse, ToolError> {
         Err(ToolError::internal("render_audio not implemented on host"))
     }
 }
@@ -100,13 +110,36 @@ pub enum HostRequest {
     LoadPlugin(String, oneshot::Sender<Result<LoadedPlugin, ToolError>>),
     ListPresets(Option<String>, oneshot::Sender<Result<Vec<crate::types::PresetItem>, ToolError>>),
     LoadPreset(String, oneshot::Sender<Result<crate::types::LoadPresetResponse, ToolError>>),
-    SavePreset(String, Option<String>, oneshot::Sender<Result<crate::types::SavePresetResponse, ToolError>>),
-    ListParams(Option<String>, Option<usize>, Option<usize>, oneshot::Sender<Result<crate::types::ListParamsResponse, ToolError>>),
+    SavePreset(
+        String,
+        Option<String>,
+        oneshot::Sender<Result<crate::types::SavePresetResponse, ToolError>>,
+    ),
+    ListParams(
+        Option<String>,
+        Option<usize>,
+        Option<usize>,
+        oneshot::Sender<Result<crate::types::ListParamsResponse, ToolError>>,
+    ),
     GetParams(Vec<u32>, oneshot::Sender<Result<Vec<crate::types::ParamValueItem>, ToolError>>),
-    SetParams(Vec<crate::types::SetParamItem>, oneshot::Sender<Result<Vec<crate::types::ParamValueItem>, ToolError>>),
-    ConvertParamValue(u32, Option<f64>, Option<String>, oneshot::Sender<Result<crate::types::ConvertParamValueResponse, ToolError>>),
-    Play(nexus_host::fugue::CompositeFugue, oneshot::Sender<Result<crate::types::PlayResponse, ToolError>>),
-    RenderAudio(crate::types::RenderAudioRequest, oneshot::Sender<Result<crate::types::RenderAudioResponse, ToolError>>),
+    SetParams(
+        Vec<crate::types::SetParamItem>,
+        oneshot::Sender<Result<Vec<crate::types::ParamValueItem>, ToolError>>,
+    ),
+    ConvertParamValue(
+        u32,
+        Option<f64>,
+        Option<String>,
+        oneshot::Sender<Result<crate::types::ConvertParamValueResponse, ToolError>>,
+    ),
+    Play(
+        nexus_host::fugue::CompositeFugue,
+        oneshot::Sender<Result<crate::types::PlayResponse, ToolError>>,
+    ),
+    RenderAudio(
+        crate::types::RenderAudioRequest,
+        oneshot::Sender<Result<crate::types::RenderAudioResponse, ToolError>>,
+    ),
 }
 
 /// Handle held by the tools service; `Clone` and `Send`. Each call enqueues a
@@ -128,15 +161,16 @@ impl HostBridge {
         (Self { tx, waker }, rx)
     }
 
-    async fn call<T>(&self, build: impl FnOnce(oneshot::Sender<T>) -> HostRequest) -> Result<T, ToolError> {
+    async fn call<T>(
+        &self,
+        build: impl FnOnce(oneshot::Sender<T>) -> HostRequest,
+    ) -> Result<T, ToolError> {
         let (reply_tx, reply_rx) = oneshot::channel();
         self.tx
             .send(build(reply_tx))
             .map_err(|_| ToolError::internal("host bridge closed (app gone)"))?;
         (self.waker)();
-        reply_rx
-            .await
-            .map_err(|_| ToolError::internal("host dropped the request without replying"))
+        reply_rx.await.map_err(|_| ToolError::internal("host dropped the request without replying"))
     }
 
     pub async fn session(&self) -> Result<HostSession, ToolError> {
@@ -155,7 +189,10 @@ impl HostBridge {
         self.call(|tx| HostRequest::LoadState(data, tx)).await?
     }
 
-    pub async fn list_plugins(&self, query: Option<String>) -> Result<Vec<crate::types::PluginItem>, ToolError> {
+    pub async fn list_plugins(
+        &self,
+        query: Option<String>,
+    ) -> Result<Vec<crate::types::PluginItem>, ToolError> {
         self.call(|tx| HostRequest::ListPlugins(query, tx)).await?
     }
 
@@ -163,39 +200,71 @@ impl HostBridge {
         self.call(|tx| HostRequest::LoadPlugin(plugin, tx)).await?
     }
 
-    pub async fn list_presets(&self, plugin_id: Option<String>) -> Result<Vec<crate::types::PresetItem>, ToolError> {
+    pub async fn list_presets(
+        &self,
+        plugin_id: Option<String>,
+    ) -> Result<Vec<crate::types::PresetItem>, ToolError> {
         self.call(|tx| HostRequest::ListPresets(plugin_id, tx)).await?
     }
 
-    pub async fn load_preset(&self, preset: String) -> Result<crate::types::LoadPresetResponse, ToolError> {
+    pub async fn load_preset(
+        &self,
+        preset: String,
+    ) -> Result<crate::types::LoadPresetResponse, ToolError> {
         self.call(|tx| HostRequest::LoadPreset(preset, tx)).await?
     }
 
-    pub async fn save_preset(&self, name: String, description: Option<String>) -> Result<crate::types::SavePresetResponse, ToolError> {
+    pub async fn save_preset(
+        &self,
+        name: String,
+        description: Option<String>,
+    ) -> Result<crate::types::SavePresetResponse, ToolError> {
         self.call(|tx| HostRequest::SavePreset(name, description, tx)).await?
     }
 
-    pub async fn list_params(&self, query: Option<String>, offset: Option<usize>, limit: Option<usize>) -> Result<crate::types::ListParamsResponse, ToolError> {
+    pub async fn list_params(
+        &self,
+        query: Option<String>,
+        offset: Option<usize>,
+        limit: Option<usize>,
+    ) -> Result<crate::types::ListParamsResponse, ToolError> {
         self.call(|tx| HostRequest::ListParams(query, offset, limit, tx)).await?
     }
 
-    pub async fn get_params(&self, ids: Vec<u32>) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
+    pub async fn get_params(
+        &self,
+        ids: Vec<u32>,
+    ) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
         self.call(|tx| HostRequest::GetParams(ids, tx)).await?
     }
 
-    pub async fn set_params(&self, params: Vec<crate::types::SetParamItem>) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
+    pub async fn set_params(
+        &self,
+        params: Vec<crate::types::SetParamItem>,
+    ) -> Result<Vec<crate::types::ParamValueItem>, ToolError> {
         self.call(|tx| HostRequest::SetParams(params, tx)).await?
     }
 
-    pub async fn convert_param_value(&self, id: u32, value: Option<f64>, text: Option<String>) -> Result<crate::types::ConvertParamValueResponse, ToolError> {
+    pub async fn convert_param_value(
+        &self,
+        id: u32,
+        value: Option<f64>,
+        text: Option<String>,
+    ) -> Result<crate::types::ConvertParamValueResponse, ToolError> {
         self.call(|tx| HostRequest::ConvertParamValue(id, value, text, tx)).await?
     }
 
-    pub async fn play(&self, fugue: nexus_host::fugue::CompositeFugue) -> Result<crate::types::PlayResponse, ToolError> {
+    pub async fn play(
+        &self,
+        fugue: nexus_host::fugue::CompositeFugue,
+    ) -> Result<crate::types::PlayResponse, ToolError> {
         self.call(|tx| HostRequest::Play(fugue, tx)).await?
     }
 
-    pub async fn render_audio(&self, req: crate::types::RenderAudioRequest) -> Result<crate::types::RenderAudioResponse, ToolError> {
+    pub async fn render_audio(
+        &self,
+        req: crate::types::RenderAudioRequest,
+    ) -> Result<crate::types::RenderAudioResponse, ToolError> {
         self.call(|tx| HostRequest::RenderAudio(req, tx)).await?
     }
 }

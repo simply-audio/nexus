@@ -4,8 +4,8 @@
 //! - REST debug API on port 9996 (default)
 //! - Model Context Protocol (MCP) on port 9997 (default)
 
-use std::sync::{Arc, OnceLock};
 use nexus_tools::ToolRegistry;
+use std::sync::{Arc, OnceLock};
 
 static SERVERS_STARTED: OnceLock<()> = OnceLock::new();
 

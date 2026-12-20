@@ -3,10 +3,10 @@
 //! Executes a [`PluginInstance`] / [`AudioProcessor`] at maximum CPU speed without
 //! requiring an active hardware audio device or sound driver.
 
-use std::collections::BTreeMap;
-use std::io::Cursor;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::io::Cursor;
 
 use crate::fugue::{CompiledFugue, FugueEvent};
 use crate::host::{AudioConfig, HostError, ParamChange, PluginInstance};
@@ -237,11 +237,7 @@ impl Tally {
 
     /// `"1 channel pitch bend, 12 control change"`.
     fn describe(&self) -> String {
-        self.0
-            .iter()
-            .map(|(kind, n)| format!("{n} {kind}"))
-            .collect::<Vec<_>>()
-            .join(", ")
+        self.0.iter().map(|(kind, n)| format!("{n} {kind}")).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -454,14 +450,13 @@ pub fn render_offline(
                 // already, so nothing is scaled here.
                 FugueEvent::PerNotePitchBend { channel, note, semitones, interpolation } => {
                     expression_tally.add("per-note pitch bend");
-                    expr_tracks
-                        .entry((NoteExpression::Tuning, *channel, *note))
-                        .or_default()
-                        .push(Keyframe {
+                    expr_tracks.entry((NoteExpression::Tuning, *channel, *note)).or_default().push(
+                        Keyframe {
                             sample_offset: onset_sample,
                             value: *semitones as f64,
                             interpolation: *interpolation,
-                        });
+                        },
+                    );
                 }
                 FugueEvent::PerNotePressure { channel, note, pressure, interpolation } => {
                     expression_tally.add("per-note pressure");
@@ -510,10 +505,7 @@ pub fn render_offline(
     }
 
     // 2. Activate plugin
-    let config = AudioConfig {
-        sample_rate,
-        max_block_frames: block_size,
-    };
+    let config = AudioConfig { sample_rate, max_block_frames: block_size };
     let mut processor = instance.activate(config)?;
     processor.start_processing()?;
 
@@ -523,7 +515,8 @@ pub fn render_offline(
     let mut output_audio = AudioBuffer::new(channel_count, block_size);
     let mut input_events = EventBuffer::with_capacity(64);
 
-    let mut rendered_channels = (0..channel_count).map(|_| Vec::with_capacity(total_frames)).collect::<Vec<_>>();
+    let mut rendered_channels =
+        (0..channel_count).map(|_| Vec::with_capacity(total_frames)).collect::<Vec<_>>();
 
     let mut current_frame = 0;
     let mut event_idx = 0;
@@ -707,22 +700,10 @@ pub fn render_offline(
     }
 
     let peak = peak_sq as f64;
-    let peak_db = if peak > 1e-9 {
-        20.0 * peak.log10()
-    } else {
-        -120.0
-    };
+    let peak_db = if peak > 1e-9 { 20.0 * peak.log10() } else { -120.0 };
 
-    let rms = if total_samples > 0 {
-        (sum_sq / total_samples as f64).sqrt()
-    } else {
-        0.0
-    };
-    let rms_db = if rms > 1e-9 {
-        20.0 * rms.log10()
-    } else {
-        -120.0
-    };
+    let rms = if total_samples > 0 { (sum_sq / total_samples as f64).sqrt() } else { 0.0 };
+    let rms_db = if rms > 1e-9 { 20.0 * rms.log10() } else { -120.0 };
 
     let is_silent = peak_db < -96.0;
 
@@ -771,9 +752,7 @@ pub fn encode_wav_f32(channels: &[Vec<f32>], sample_rate: u32) -> Result<Vec<u8>
             }
         }
 
-        writer
-            .finalize()
-            .map_err(|e| HostError::Load(format!("failed to finalize WAV: {e}")))?;
+        writer.finalize().map_err(|e| HostError::Load(format!("failed to finalize WAV: {e}")))?;
     }
 
     Ok(cursor.into_inner())
@@ -831,18 +810,9 @@ mod tests {
     #[test]
     fn render_offline_sine_wave() {
         let mut inst = DummyOscillatorInstance { active: false };
-        let fugue = CompositeFugue {
-            duration_beats: Some(2.0),
-            ..Default::default()
-        }
-        .compile();
+        let fugue = CompositeFugue { duration_beats: Some(2.0), ..Default::default() }.compile();
 
-        let opts = RenderOptions {
-            sample_rate: 48000.0,
-            block_size: 256,
-            tempo_bpm: 120.0,
-            fugue,
-        };
+        let opts = RenderOptions { sample_rate: 48000.0, block_size: 256, tempo_bpm: 120.0, fugue };
 
         let result = render_offline(&mut inst, &opts).unwrap();
         assert_eq!(result.sample_rate, 48000);
@@ -857,21 +827,9 @@ mod tests {
     #[test]
     fn evaluate_curve_holds_before_the_first_point_and_after_the_last() {
         let keyframes = vec![
-            Keyframe {
-                sample_offset: 100,
-                value: 0.0,
-                interpolation: InterpolationMode::Linear,
-            },
-            Keyframe {
-                sample_offset: 200,
-                value: 10.0,
-                interpolation: InterpolationMode::Exp,
-            },
-            Keyframe {
-                sample_offset: 300,
-                value: 20.0,
-                interpolation: InterpolationMode::None,
-            },
+            Keyframe { sample_offset: 100, value: 0.0, interpolation: InterpolationMode::Linear },
+            Keyframe { sample_offset: 200, value: 10.0, interpolation: InterpolationMode::Exp },
+            Keyframe { sample_offset: 300, value: 20.0, interpolation: InterpolationMode::None },
         ];
 
         // Before first point
@@ -898,10 +856,7 @@ mod tests {
         fn activate(&mut self, _config: AudioConfig) -> Result<Box<dyn AudioProcessor>, HostError> {
             let (producer, consumer) = rtrb::RingBuffer::new(1024);
             self.param_producer = Some(producer);
-            Ok(Box::new(DummyParamProcessor {
-                consumer,
-                current_gain: 0.0,
-            }))
+            Ok(Box::new(DummyParamProcessor { consumer, current_gain: 0.0 }))
         }
 
         fn deactivate(&mut self) {
@@ -969,19 +924,10 @@ mod tests {
             ],
         );
 
-        let fugue = CompositeFugue {
-            duration_beats: Some(1.0),
-            params,
-            ..Default::default()
-        }
-        .compile();
+        let fugue =
+            CompositeFugue { duration_beats: Some(1.0), params, ..Default::default() }.compile();
 
-        let opts = RenderOptions {
-            sample_rate: 48000.0,
-            block_size: 256,
-            tempo_bpm: 120.0,
-            fugue,
-        };
+        let opts = RenderOptions { sample_rate: 48000.0, block_size: 256, tempo_bpm: 120.0, fugue };
 
         let result = render_offline(&mut inst, &opts).unwrap();
         assert_eq!(result.frames, 24000 + 48000); // 1 beat at 120 bpm = 0.5 s, plus the 1 s tail
@@ -1044,7 +990,10 @@ mod tests {
 
     /// Render `fugue` through a recorder and return every event the plugin saw,
     /// with its absolute frame.
-    fn recorded(fugue: CompositeFugue, support: EventSupport) -> (Vec<(usize, Event)>, RenderResult) {
+    fn recorded(
+        fugue: CompositeFugue,
+        support: EventSupport,
+    ) -> (Vec<(usize, Event)>, RenderResult) {
         let mut inst = RecordingInstance::new(support);
         let log = inst.log.clone();
         let result = render_offline(
@@ -1072,11 +1021,7 @@ mod tests {
         // `None` is stepped: hold the previous value for the whole span.
         assert_eq!(curve_factor(InterpolationMode::None, 0.5), 0.0);
         // Both ends are pinned for every mode.
-        for mode in [
-            InterpolationMode::Linear,
-            InterpolationMode::Exp,
-            InterpolationMode::Log,
-        ] {
+        for mode in [InterpolationMode::Linear, InterpolationMode::Exp, InterpolationMode::Log] {
             assert_eq!(curve_factor(mode, 0.0), 0.0);
             assert_eq!(curve_factor(mode, 1.0), 1.0);
         }
@@ -1088,16 +1033,8 @@ mod tests {
     #[test]
     fn a_segment_eases_with_the_arriving_points_curve() {
         let keyframes = vec![
-            Keyframe {
-                sample_offset: 0,
-                value: 0.0,
-                interpolation: InterpolationMode::Linear,
-            },
-            Keyframe {
-                sample_offset: 100,
-                value: 1.0,
-                interpolation: InterpolationMode::Exp,
-            },
+            Keyframe { sample_offset: 0, value: 0.0, interpolation: InterpolationMode::Linear },
+            Keyframe { sample_offset: 100, value: 1.0, interpolation: InterpolationMode::Exp },
         ];
 
         // Midpoint: t=0.5 -> Exp arrival = 0.5^2 = 0.25. Linear departure would have been 0.50.
@@ -1341,11 +1278,8 @@ mod tests {
     #[test]
     fn an_endless_loop_mode_is_refused_offline() {
         for (mode, spelling) in [(LoopMode::Loop, "loop"), (LoopMode::PingPong, "ping_pong")] {
-            let fugue = CompositeFugue {
-                duration_beats: Some(1.0),
-                loop_mode: mode,
-                ..Default::default()
-            };
+            let fugue =
+                CompositeFugue { duration_beats: Some(1.0), loop_mode: mode, ..Default::default() };
             let mut inst = RecordingInstance::new(everything());
             let err = render_offline(
                 &mut inst,
@@ -1421,11 +1355,7 @@ mod tests {
                 },
             ],
         );
-        let fugue = CompositeFugue {
-            duration_beats: Some(2.0),
-            params,
-            ..Default::default()
-        };
+        let fugue = CompositeFugue { duration_beats: Some(2.0), params, ..Default::default() };
         let (events, _) = recorded(fugue, everything());
         let param_events: Vec<&Event> = events
             .iter()
@@ -1433,7 +1363,11 @@ mod tests {
             .filter(|e| matches!(e, Event::ParamValue { param_id: 1, .. }))
             .collect();
         // With stepped interpolation, there are exactly 2 distinct value changes: 0.2 and 0.8.
-        assert_eq!(param_events.len(), 2, "held parameter values must not be repeated: {param_events:?}");
+        assert_eq!(
+            param_events.len(),
+            2,
+            "held parameter values must not be repeated: {param_events:?}"
+        );
     }
 
     /// Parameter changes are delivered to param_producer when available and NOT duplicated
@@ -1446,7 +1380,10 @@ mod tests {
         }
 
         impl PluginInstance for ProducerAndEventTrackingInstance {
-            fn activate(&mut self, _config: AudioConfig) -> Result<Box<dyn AudioProcessor>, HostError> {
+            fn activate(
+                &mut self,
+                _config: AudioConfig,
+            ) -> Result<Box<dyn AudioProcessor>, HostError> {
                 let (producer, consumer) = rtrb::RingBuffer::new(1024);
                 self.param_producer = Some(producer);
                 Ok(Box::new(TrackingProcessor {
@@ -1474,7 +1411,9 @@ mod tests {
         }
 
         impl AudioProcessor for TrackingProcessor {
-            fn start_processing(&mut self) -> Result<(), HostError> { Ok(()) }
+            fn start_processing(&mut self) -> Result<(), HostError> {
+                Ok(())
+            }
             fn stop_processing(&mut self) {}
             fn process(&mut self, block: &mut ProcessBlock<'_>) {
                 let mut evs = self.events.lock().unwrap();
@@ -1499,11 +1438,7 @@ mod tests {
                 curve: InterpolationMode::None,
             }],
         );
-        let fugue = CompositeFugue {
-            duration_beats: Some(1.0),
-            params,
-            ..Default::default()
-        };
+        let fugue = CompositeFugue { duration_beats: Some(1.0), params, ..Default::default() };
 
         let result = render_offline(
             &mut inst,
@@ -1512,10 +1447,8 @@ mod tests {
         assert!(result.is_ok());
 
         let locked = events_seen.lock().unwrap();
-        let param_events_in_block: Vec<&Event> = locked
-            .iter()
-            .filter(|e| matches!(e, Event::ParamValue { .. }))
-            .collect();
+        let param_events_in_block: Vec<&Event> =
+            locked.iter().filter(|e| matches!(e, Event::ParamValue { .. })).collect();
         assert!(
             param_events_in_block.is_empty(),
             "ParamValue must not be pushed to block_events when param_producer is present (I-94), but found {param_events_in_block:?}"

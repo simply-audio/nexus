@@ -12,7 +12,9 @@ use clack_plugin::events::event_types::*;
 use clack_plugin::events::{Event as ClapEvent, Match};
 use clack_plugin::prelude::*;
 use nexus_host::host::{AudioConfig, AudioProcessor, PluginFormat};
-use nexus_host::process::{AudioBuffer, Event as HostEvent, EventBuffer, NoteEventKind, ProcessBlock};
+use nexus_host::process::{
+    AudioBuffer, Event as HostEvent, EventBuffer, NoteEventKind, ProcessBlock,
+};
 use nexus_tools::bridge::{HostBridge, HostRequest, MainThreadHost};
 use nexus_tools::{ToolRegistry, ToolsService};
 
@@ -27,7 +29,10 @@ impl Plugin for NexusWrapPlugin {
     type Shared<'a> = NexusWrapShared<'a>;
     type MainThread<'a> = NexusWrapMainThread<'a>;
 
-    fn declare_extensions(builder: &mut PluginExtensions<Self>, _shared: Option<&Self::Shared<'_>>) {
+    fn declare_extensions(
+        builder: &mut PluginExtensions<Self>,
+        _shared: Option<&Self::Shared<'_>>,
+    ) {
         builder
             .register::<PluginAudioPorts>()
             .register::<PluginNotePorts>()
@@ -52,23 +57,14 @@ impl DefaultPluginFactory for NexusWrapPlugin {
         // Start background MCP and REST servers
         start_servers(registry.clone());
 
-        Ok(NexusWrapShared {
-            _host: host,
-            rx,
-            _registry: registry,
-        })
+        Ok(NexusWrapShared { _host: host, rx, _registry: registry })
     }
-
 
     fn new_main_thread<'a>(
         host: HostMainThreadHandle<'a>,
         shared: &'a Self::Shared<'a>,
     ) -> Result<Self::MainThread<'a>, PluginError> {
-        Ok(NexusWrapMainThread {
-            _host: host,
-            shared,
-            inner: InnerPluginState::new(),
-        })
+        Ok(NexusWrapMainThread { _host: host, shared, inner: InnerPluginState::new() })
     }
 }
 
@@ -101,7 +97,9 @@ pub struct NexusWrapAudioProcessor<'a> {
     pub max_frames: usize,
 }
 
-impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> for NexusWrapAudioProcessor<'a> {
+impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>>
+    for NexusWrapAudioProcessor<'a>
+{
     fn activate(
         _host: HostAudioProcessorHandle<'a>,
         main_thread: &mut NexusWrapMainThread<'a>,
@@ -135,7 +133,6 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
         mut audio: Audio,
         events: Events,
     ) -> Result<ProcessStatus, PluginError> {
-
         let frames = audio
             .port_pair(0)
             .and_then(|mut p| match p.channels() {
@@ -149,7 +146,6 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
             })
             .unwrap_or(self.max_frames)
             .min(self.max_frames);
-
 
         self.input_buf.set_frames(frames);
         self.output_buf.set_frames(frames);
@@ -265,18 +261,12 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
             } else if let Some(midi) = event.as_event::<MidiEvent>() {
                 self.events_buf.push(
                     midi.header().time(),
-                    HostEvent::Midi {
-                        port_index: midi.port_index(),
-                        data: midi.data(),
-                    },
+                    HostEvent::Midi { port_index: midi.port_index(), data: midi.data() },
                 );
             } else if let Some(midi) = event.as_event::<Midi2Event>() {
                 self.events_buf.push(
                     midi.header().time(),
-                    HostEvent::Midi2 {
-                        port_index: midi.port_index(),
-                        data: midi.data(),
-                    },
+                    HostEvent::Midi2 { port_index: midi.port_index(), data: midi.data() },
                 );
             } else if let Some(param_val) = event.as_event::<ParamValueEvent>() {
                 let param_id = param_val.param_id().unwrap_or(ClapId::new(0)).get();
@@ -294,8 +284,6 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
             }
         }
 
-
-
         // 3. Process through inner processor or pass-through
         if let Some(processor) = self.inner_processor.as_mut() {
             let mut block = ProcessBlock {
@@ -308,7 +296,9 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
         } else {
             // Pass-through when no inner plugin is loaded
             for ch in 0..2 {
-                if let (Some(src), Some(dst)) = (self.input_buf.channel(ch), self.output_buf.channel_mut(ch)) {
+                if let (Some(src), Some(dst)) =
+                    (self.input_buf.channel(ch), self.output_buf.channel_mut(ch))
+                {
                     let n = src.len().min(dst.len());
                     dst[..n].copy_from_slice(&src[..n]);
                 }
@@ -326,7 +316,8 @@ impl<'a> PluginAudioProcessor<'a, NexusWrapShared<'a>, NexusWrapMainThread<'a>> 
                 if let Some(src) = self.output_buf.channel(ch_idx) {
                     let n = src.len().min(frames);
                     match channel_pair {
-                        ChannelPair::OutputOnly(out_slice) | ChannelPair::InputOutput(_, out_slice) => {
+                        ChannelPair::OutputOnly(out_slice)
+                        | ChannelPair::InputOutput(_, out_slice) => {
                             out_slice[..n].copy_from_slice(&src[..n]);
                         }
                         ChannelPair::InPlace(slice) => {
@@ -472,12 +463,8 @@ impl PluginStateImpl for NexusWrapMainThread<'_> {
     fn save(&mut self, output: &mut clack_plugin::stream::OutputStream) -> Result<(), PluginError> {
         nexus_tools::bridge::drain(&self.shared.rx, &mut self.inner);
 
-        let inner_state = self
-            .inner
-            .instance
-            .as_mut()
-            .and_then(|i| i.save_state().ok())
-            .unwrap_or_default();
+        let inner_state =
+            self.inner.instance.as_mut().and_then(|i| i.save_state().ok()).unwrap_or_default();
 
         let envelope = WrapStateEnvelope::new(
             self.inner.loaded.as_ref().map(|p| p.descriptor.id.clone()),
@@ -496,7 +483,8 @@ impl PluginStateImpl for NexusWrapMainThread<'_> {
         let envelope = WrapStateEnvelope::load(input)?;
 
         if let Some(ref target) = envelope.plugin_id {
-            let already_loaded = self.inner.loaded.as_ref().is_some_and(|p| p.descriptor.id == *target);
+            let already_loaded =
+                self.inner.loaded.as_ref().is_some_and(|p| p.descriptor.id == *target);
             if !already_loaded {
                 let _ = self.inner.load_plugin(target);
             }

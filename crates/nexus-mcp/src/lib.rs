@@ -4,5 +4,5 @@
 pub mod server;
 pub mod standalone;
 
-pub use server::{NexusMcpHandler, serve_http, serve_stdio, DEFAULT_PORT};
-pub use standalone::{create_standalone_registry, spawn_standalone_worker, StandaloneHost};
+pub use server::{DEFAULT_PORT, NexusMcpHandler, serve_http, serve_stdio};
+pub use standalone::{StandaloneHost, create_standalone_registry, spawn_standalone_worker};

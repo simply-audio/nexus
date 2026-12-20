@@ -12,10 +12,10 @@
 mod common;
 
 use common::{Blocks, FRAMES, allocations, config, load, param, real_plugins, test_plugin};
-use nexus_host::{ParamChange, PluginFormat};
 use nexus_host::process::{Event, Transport};
 use nexus_host::vst3::param_changes::HostParameterChanges;
 use nexus_host::vst3::params::Normalizer;
+use nexus_host::{ParamChange, PluginFormat};
 
 #[global_allocator]
 static ALLOC: common::Counting = common::Counting;
@@ -83,9 +83,8 @@ fn a_deactivated_plugin_activates_again_at_a_new_sample_rate() {
     let mut instance = load(&test_plugin());
     let mut blocks = Blocks::new();
     for rate in [48_000.0, 44_100.0, 96_000.0] {
-        let mut processor = instance
-            .activate(config(rate))
-            .unwrap_or_else(|e| panic!("activate at {rate}: {e}"));
+        let mut processor =
+            instance.activate(config(rate)).unwrap_or_else(|e| panic!("activate at {rate}: {e}"));
         processor.start_processing().unwrap();
         instance.set_param(param::VOLUME, 0.5).unwrap();
         assert_eq!(blocks.run(processor.as_mut()), 0.5);
@@ -122,10 +121,7 @@ fn the_transport_reaches_the_plugin_and_advances_between_events() {
     assert_eq!(instance.param_value(param::PLAYING), Some(-1.0), "no transport until one is sent");
 
     let tempo = 128.0;
-    blocks.events.push(
-        0,
-Event::Transport(playing_at(8.0)),
-    );
+    blocks.events.push(0, Event::Transport(playing_at(8.0)));
     blocks.run(processor.as_mut());
     assert_eq!(instance.param_value(param::TEMPO), Some(tempo));
     assert_eq!(instance.param_value(param::PLAYING), Some(1.0));
@@ -166,14 +162,17 @@ fn thread_check_names_the_owning_thread_main_and_the_processing_thread_audio() {
     processor = std::thread::spawn(move || {
         processor.start_processing().unwrap();
         let mut blocks = Blocks::new();
-        blocks.events.push(0, Event::ParamValue {
-            param_id: param::VOLUME,
-            note_id: -1,
-            port_index: -1,
-            channel: -1,
-            key: -1,
-            value: 0.5,
-        }); // the plugin asks for a main-thread callback
+        blocks.events.push(
+            0,
+            Event::ParamValue {
+                param_id: param::VOLUME,
+                note_id: -1,
+                port_index: -1,
+                channel: -1,
+                key: -1,
+                value: 0.5,
+            },
+        ); // the plugin asks for a main-thread callback
         blocks.run(processor.as_mut());
         processor
     })
@@ -226,7 +225,8 @@ fn installed_plugins_take_parameter_changes_without_allocating() {
         let (lo, hi) = (target.min_value, target.max_value);
 
         for round in 0..2 {
-            let mut processor = instance.activate(config(48_000.0 - 3_900.0 * round as f64))
+            let mut processor = instance
+                .activate(config(48_000.0 - 3_900.0 * round as f64))
                 .unwrap_or_else(|e| panic!("{name}: activate #{round}: {e}"));
             let mut ring = instance.take_param_producer().unwrap();
             processor.start_processing().unwrap();
@@ -295,7 +295,11 @@ fn installed_vst3_plugins_take_normalised_values_on_their_own_curve() {
         let name = format!("{} ({:?})", plugin.path.display(), plugin.format);
         let mut instance = load(&plugin);
         let curves = instance.normalizer();
-        for p in instance.params().into_iter().filter(|p| p.is_automatable && !p.is_readonly && !p.is_stepped) {
+        for p in instance
+            .params()
+            .into_iter()
+            .filter(|p| p.is_automatable && !p.is_readonly && !p.is_stepped)
+        {
             instance.set_param_normalized(p.id, 0.3).unwrap();
             let seen = instance.param_value(p.id).unwrap();
             let want = curves.plain(p.id, 0.3);
